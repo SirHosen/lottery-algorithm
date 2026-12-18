@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ALGORITMA ANGKA · GWIN 4D Quantitative Analytics</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- TOP BAR -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2">
+            <rect x="3" y="3" width="7" height="7" rx="1.5" />
+            <rect x="14" y="3" width="7" height="7" rx="1.5" />
+            <rect x="3" y="14" width="7" height="7" rx="1.5" />
+            <path d="M14 17.5h7M17.5 14v7" />
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title">ALGORITMA ANGKA</div>
+          <div class="brand-sub">GWIN 4D · Analisis Keacakan &amp; Model Probabilistik</div>
+        </div>
+      </div>
+
+      <div class="topbar-meta" id="topbar-meta">
+        <div class="meta-pill">
+          <span class="meta-label">Total Data</span>
+          <span class="meta-val mono" id="meta-count">--</span>
+        </div>
+        <div class="meta-pill">
+          <span class="meta-label">Result Terakhir</span>
+          <span class="meta-val mono accent-cyan" id="meta-last">--</span>
+        </div>
+        <div class="meta-pill">
+          <span class="meta-label">Target Next</span>
+          <span class="meta-val mono accent-emerald" id="meta-next">--</span>
+        </div>
+        <div class="meta-pill" id="meta-verdict-pill">
+          <span class="meta-label">Status Uji</span>
+          <span class="meta-val" id="meta-verdict">Memuat...</span>
+        </div>
+      </div>
+
+      <div class="timer-widget" id="timer-widget" title="Hitung mundur otomatis menuju jadwal keluaran berikutnya setiap jam di menit :15 (00:15, 01:15, ..., 23:15)">
+        <div class="timer-display">
+          <span class="timer-dot running" id="timer-dot"></span>
+          <div class="timer-stack">
+            <span class="meta-label" id="timer-schedule-label">Jadwal --:15</span>
+            <span class="mono" id="timer-text">--:--</span>
+          </div>
+        </div>
+        <button class="btn-icon hidden" id="btn-timer-ack" title="Tandai jadwal ini sudah dicek">OK</button>
+      </div>
+    </header>
+
+    <!-- LIVE INPUT & PARAMETER STRIP -->
+    <section class="control-strip">
+      <div class="live-input-card">
+        <div class="live-input-header">
+          <span class="eyebrow">INPUT KELUARAN BARU</span>
+          <span class="target-tag mono" id="input-target-label">GWIN - ---</span>
+        </div>
+        <div class="live-input-row">
+          <input
+            type="text"
+            id="new-draw-input"
+            class="digit-input mono"
+            maxlength="4"
+            inputmode="numeric"
+            autocomplete="off"
+            placeholder="0000"
+            aria-label="Masukkan 4 digit angka baru"
+          />
+          <button class="btn btn-secondary" id="btn-eval-draw">
+            Cek Skor (Dry-Run)
+          </button>
+          <button class="btn btn-primary" id="btn-add-draw">
+            Simpan &amp; Hitung Next
+          </button>
+        </div>
+      </div>
+
+      <div class="model-params-card">
+        <div class="params-row">
+          <div class="param-group">
+            <div class="param-label-row">
+              <span class="eyebrow">RECENCY DECAY (&gamma;)</span>
+              <span class="mono param-value" id="decay-value">0.99</span>
+            </div>
+            <input type="range" id="decay-slider" min="0.88" max="1.00" step="0.01" value="0.99" />
+            <div class="preset-chips">
+              <button class="chip" data-decay="1.00">Penuh 1.00</button>
+              <button class="chip active" data-decay="0.99">Seimbang 0.99</button>
+              <button class="chip" data-decay="0.95">Adaptif 0.95</button>
+              <button class="chip" data-decay="0.90">Cepat 0.90</button>
+            </div>
+          </div>
+
+          <div class="param-divider"></div>
+
+          <div class="param-group param-compact">
+            <span class="eyebrow">SHRINKAGE POSISI (M)</span>
+            <select id="mpos-select" class="select-input">
+              <option value="30">M = 30 (Fokus Posisi)</option>
+              <option value="100" selected>M = 100 (Rekomendasi)</option>
+              <option value="200">M = 200 (Halus)</option>
+              <option value="pooled">Pooled (Global Saja)</option>
+            </select>
+            <label class="toggle-inline">
+              <input type="checkbox" id="structural-toggle" checked />
+              <span>Aktifkan Layer Pola (ABAB / AABB / AS==KOP)</span>
+            </label>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- LIVE EVALUATION BANNER (muncul saat eval / add angka baru) -->
+    <section class="eval-banner hidden" id="eval-banner" aria-live="polite"></section>
+
+    <!-- NAVIGATION TABS -->
+    <nav class="tab-nav" role="tablist">
+      <button class="tab-btn active" data-tab="predict" role="tab">
+        <span>Prediksi &amp; Ranking Next</span>
+        <span class="tab-badge mono" id="tab-next-badge">---</span>
+      </button>
+      <button class="tab-btn" data-tab="diagnostics" role="tab">
+        <span>Uji Keacakan &amp; Regime</span>
+        <span class="tab-badge badge-amber hidden" id="tab-drift-badge">DRIFT</span>
+      </button>
+      <button class="tab-btn" data-tab="backtest" role="tab">
+        <span>Validasi Backtest</span>
+      </button>
+      <button class="tab-btn" data-tab="lookup" role="tab">
+        <span>Cek &amp; Simulasi 4D</span>
+      </button>
+      <button class="tab-btn" data-tab="history" role="tab">
+        <span>Riwayat Rekap</span>
+        <span class="tab-badge mono" id="tab-hist-badge">--</span>
+      </button>
+    </nav>
+
+    <!-- MAIN CONTENT PANELS -->
+    <main class="main-content">
+      <!-- TAB 1: PREDIKSI -->
+      <section class="tab-panel active" id="panel-predict">
+        <!-- KPI Row -->
+        <div class="kpi-grid" id="predict-kpis"></div>
+
+        <!-- Per-Position Cards -->
+        <div class="panel-card">
+          <div class="card-header">
+            <div>
+              <h2>Distribusi Probabilitas Digit per Posisi</h2>
+              <p class="card-sub">Urutan digit terkuat hingga terlemah untuk AS (P1), KOP (P2), KEPALA (P3), dan EKOR (P4). Garis vertikal = acak seragam 10%.</p>
+            </div>
+            <div class="legend-inline">
+              <span><i class="dot dot-emerald"></i>Top-3 Kuat</span>
+              <span><i class="dot dot-cyan"></i>Peringkat 4–5</span>
+              <span><i class="dot dot-muted"></i>Bawah (6–10)</span>
+            </div>
+          </div>
+          <div class="pos-grid" id="pos-cards-grid"></div>
+        </div>
+
+        <!-- 2D Section: Top 2D + 10x10 Heatmap -->
+        <div class="two-col-grid">
+          <div class="panel-card">
+            <div class="card-header">
+              <div>
+                <h2>Top Kombinasi 2D</h2>
+                <p class="card-sub">Perbandingan lift terhadap peluang acak seragam 1.00% (1/100).</p>
+              </div>
+              <div class="segmented" id="twod-mode">
+                <button class="seg-btn active" data-mode="tail">2D Belakang (KEPALA-EKOR)</button>
+                <button class="seg-btn" data-mode="head">2D Depan (AS-KOP)</button>
+              </div>
+            </div>
+            <div class="twod-grid" id="twod-top-grid"></div>
+          </div>
+
+          <div class="panel-card">
+            <div class="card-header">
+              <div>
+                <h2>Peta Panas 10&times;10 · 2D Belakang</h2>
+                <p class="card-sub">Baris = KEPALA (P3), Kolom = EKOR (P4). Arahkan kursor untuk probabilitas eksak.</p>
+              </div>
+            </div>
+            <div class="heatmap-wrap" id="tail-2d-heatmap"></div>
+          </div>
+        </div>
+
+        <!-- Top 4D Ranking Table -->
+        <div class="panel-card">
+          <div class="card-header wrap-header">
+            <div>
+              <h2>Ranking Kombinasi 4D Periode Berikutnya</h2>
+              <p class="card-sub">Skor probabilitas eksak dari distribusi penuh 10.000 kombinasi (&Sigma;P = 100%). Klik baris mana saja untuk inspeksi detail.</p>
+            </div>
+            <div class="toolbar-inline">
+              <div class="segmented" id="fourd-mode">
+                <button class="seg-btn active" data-mode="all">Semua (Top 50)</button>
+                <button class="seg-btn" data-mode="special">Pola Khusus</button>
+                <button class="seg-btn" data-mode="abcd">Normal (ABCD)</button>
+              </div>
+              <input
+                type="text"
+                id="fourd-filter"
+                class="search-input mono"
+                placeholder="Filter digit (mis. 61 / 22)..."
+              />
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th style="width:64px">Rank</th>
+                  <th style="width:110px">Angka 4D</th>
+                  <th style="width:130px">Probabilitas</th>
+                  <th style="width:110px">Lift vs Acak</th>
+                  <th>Visual Relatif</th>
+                  <th>Pola Struktural</th>
+                  <th style="width:120px">Riwayat</th>
+                </tr>
+              </thead>
+              <tbody id="fourd-tbody"></tbody>
+            </table>
+          </div>
+          <div class="reality-note" id="reality-note"></div>
+        </div>
+      </section>
+
+      <!-- TAB 2: UJI KEACAKAN & REGIME -->
+      <section class="tab-panel" id="panel-diagnostics">
+        <div class="verdict-card" id="verdict-banner"></div>
+
+        <!-- Global Digit Chart + 4x10 Position Heatmap -->
+        <div class="two-col-grid">
+          <div class="panel-card">
+            <div class="card-header">
+              <div>
+                <h2>Frekuensi Digit Global (0–9)</h2>
+                <p class="card-sub" id="global-chi2-sub">Uji Chi-Square goodness-of-fit terhadap garis acak 10%.</p>
+              </div>
+            </div>
+            <div class="chart-box" id="global-digit-chart"></div>
+          </div>
+
+          <div class="panel-card">
+            <div class="card-header">
+              <div>
+                <h2>Heatmap Frekuensi Posisi &times; Digit (4&times;10)</h2>
+                <p class="card-sub" id="homogeneity-sub">Uji keseragaman tiap posisi serta homogenitas antar 4 posisi.</p>
+              </div>
+            </div>
+            <div class="pos-heatmap-wrap" id="pos-freq-heatmap"></div>
+          </div>
+        </div>
+
+        <!-- Regime Shift Monitor -->
+        <div class="panel-card">
+          <div class="card-header wrap-header">
+            <div>
+              <h2>Detektor Pergeseran Pola (Regime Shift per Blok 20 Periode)</h2>
+              <p class="card-sub">Melacak apakah dominasi historis digit {0,1,2} vs {3,4,5} tetap stabil atau sedang bergeser pada keluaran terbaru.</p>
+            </div>
+            <span class="status-chip" id="regime-status-chip">--</span>
+          </div>
+          <div class="two-col-grid regime-inner">
+            <div>
+              <div class="chart-box" id="regime-chart"></div>
+            </div>
+            <div>
+              <h3 class="mini-title" id="recent-window-title">10 Periode Terakhir vs Histori Penuh</h3>
+              <div class="recent-delta-grid" id="recent-delta-grid"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Structural Patterns + Monte Carlo -->
+        <div class="two-col-grid">
+          <div class="panel-card">
+            <div class="card-header">
+              <div>
+                <h2>Uji Pola Struktural 4-Digit</h2>
+                <p class="card-sub">Uji Binomial eksak terhadap ekspektasi acak seragam 0000–9999.</p>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table compact-table">
+                <thead>
+                  <tr>
+                    <th>Pola</th>
+                    <th class="num">Obs</th>
+                    <th class="num">Eksp</th>
+                    <th class="num">Rasio</th>
+                    <th class="num">p-value</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody id="structural-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="panel-card">
+            <div class="card-header">
+              <div>
+                <h2>Kontrol Monte Carlo, Duplikat &amp; Bigram</h2>
+                <p class="card-sub">Memastikan apakah pola kembar tetap anomali setelah bias digit diperhitungkan.</p>
+              </div>
+            </div>
+            <div id="mc-cards-box"></div>
+            <h3 class="mini-title" style="margin-top:16px">Duplikat Eksak 4D &amp; Bigram Teratas</h3>
+            <div id="dups-bigrams-box"></div>
+          </div>
+        </div>
+
+        <!-- Shift Jam Analysis (00:15 - 23:15) -->
+        <div class="panel-card">
+          <div class="card-header wrap-header">
+            <div>
+              <h2>Analisis Berdasarkan Shift Jam Keluaran (Setiap Jam Menit :15)</h2>
+              <p class="card-sub" id="shift-homogeneity-sub">Perbandingan bias digit dan pola kembar antara Dini Hari, Pagi, Siang/Sore, dan Malam (00:15–23:15).</p>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table compact-table">
+              <thead>
+                <tr>
+                  <th>Shift</th>
+                  <th>Jadwal</th>
+                  <th class="num">N</th>
+                  <th class="num">{0,1,2}</th>
+                  <th class="num">{3,4,5}</th>
+                  <th class="num">AS==KOP</th>
+                  <th class="num">ABAB/AAAA</th>
+                  <th class="num">Chi-Square</th>
+                  <th class="num">p-value</th>
+                </tr>
+              </thead>
+              <tbody id="shift-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Sequential / Markov / LCG + Daily Stationarity -->
+        <div class="two-col-grid">
+          <div class="panel-card">
+            <div class="card-header">
+              <div>
+                <h2>Uji Ketergantungan Waktu, Markov &amp; Rumus Deterministik</h2>
+                <p class="card-sub">Autokorelasi lag 1–24, uji permutasi Mutual Information, dan pencarian LCG mod 10000.</p>
+              </div>
+            </div>
+            <div id="sequential-box"></div>
+          </div>
+
+          <div class="panel-card">
+            <div class="card-header">
+              <div>
+                <h2>Konsistensi Bias per Hari (Stasioneritas)</h2>
+                <p class="card-sub">Porsi digit {0,1,2} (teori 30%) &amp; {3,4,5} dari hari ke hari.</p>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table compact-table">
+                <thead>
+                  <tr>
+                    <th>Tanggal</th>
+                    <th>Hari</th>
+                    <th class="num">N</th>
+                    <th class="num">{0,1,2}</th>
+                    <th class="num">{3,4,5}</th>
+                    <th class="num">AS==KOP</th>
+                    <th class="num">ABAB</th>
+                  </tr>
+                </thead>
+                <tbody id="daily-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: BACKTEST -->
+      <section class="tab-panel" id="panel-backtest">
+        <div class="panel-card">
+          <div class="card-header wrap-header">
+            <div>
+              <h2>Walk-Forward Out-of-Sample Backtest</h2>
+              <p class="card-sub">Setiap periode ke-t diprediksi HANYA menggunakan data 1..(t-1) — nol kebocoran data masa depan.</p>
+            </div>
+            <div class="toolbar-inline">
+              <label class="inline-label" for="backtest-start">Mulai uji dari indeks:</label>
+              <select id="backtest-start" class="select-input">
+                <option value="30">Periode ke-30</option>
+                <option value="40" selected>Periode ke-40 (Default)</option>
+                <option value="60">Periode ke-60</option>
+                <option value="80">Periode ke-80</option>
+              </select>
+              <button class="btn btn-secondary" id="btn-run-backtest">Hitung Ulang</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Model</th>
+                  <th class="num">Bits/Draw</th>
+                  <th class="num">Gain vs Acak</th>
+                  <th class="num">Ruang Efektif</th>
+                  <th class="num">Pos Top-1</th>
+                  <th class="num">Pos Top-3</th>
+                  <th class="num">2D Top-10</th>
+                  <th class="num">4D Top-500</th>
+                  <th class="num">4D Top-1000</th>
+                </tr>
+              </thead>
+              <tbody id="backtest-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="panel-card">
+          <div class="card-header">
+            <div>
+              <h2>Perbandingan Visual Akurasi Out-of-Sample</h2>
+              <p class="card-sub">Perbandingan model aktif terhadap garis dasar acak seragam (Uniform Random).</p>
+            </div>
+          </div>
+          <div class="bt-visual-grid" id="backtest-visual"></div>
+        </div>
+      </section>
+
+      <!-- TAB 4: LOOKUP / SIMULASI -->
+      <section class="tab-panel" id="panel-lookup">
+        <div class="panel-card">
+          <div class="card-header">
+            <div>
+              <h2>Inspeksi &amp; Simulasi Skor Angka 4D Apa Saja</h2>
+              <p class="card-sub">Masukkan angka 4 digit (0000–9999) untuk melihat probabilitas eksak, ranking dari 10.000, lift, dan kecocokan tiap posisi tanpa mengubah data rekap.</p>
+            </div>
+          </div>
+          <div class="lookup-bar">
+            <input
+              type="text"
+              id="lookup-input"
+              class="digit-input mono"
+              maxlength="4"
+              inputmode="numeric"
+              placeholder="6102"
+            />
+            <button class="btn btn-primary" id="btn-lookup">Analisa Angka Ini</button>
+            <div class="quick-picks" id="lookup-quick-picks"></div>
+          </div>
+          <div id="lookup-result-box" class="lookup-result-box"></div>
+        </div>
+      </section>
+
+      <!-- TAB 5: RIWAYAT REKAP -->
+      <section class="tab-panel" id="panel-history">
+        <div class="panel-card">
+          <div class="card-header wrap-header">
+            <div>
+              <h2>Riwayat Lengkap Rekap Keluaran</h2>
+              <p class="card-sub">Sumber langsung dari <code>rekap angka.md</code> (terbaru di atas) lengkap dengan deteksi pola &amp; penanda duplikat.</p>
+            </div>
+            <div class="toolbar-inline">
+              <input type="text" id="hist-search" class="search-input mono" placeholder="Cari angka / periode..." />
+              <select id="hist-day-filter" class="select-input">
+                <option value="all">Semua Tanggal</option>
+              </select>
+              <select id="hist-pattern-filter" class="select-input">
+                <option value="all">Semua Pola</option>
+                <option value="ABAB">ABAB / AAAA</option>
+                <option value="AABB">AABB</option>
+                <option value="AS==KOP">AS == KOP</option>
+                <option value="DUPLIKAT">Duplikat 4D</option>
+                <option value="ABCD">Normal (ABCD)</option>
+              </select>
+            </div>
+          </div>
+          <div class="table-wrap table-scroll-lg">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th style="width:60px">No.</th>
+                  <th style="width:115px">Tanggal</th>
+                  <th style="width:80px">Hari</th>
+                  <th style="width:72px">Jam</th>
+                  <th style="width:115px">Pasaran</th>
+                  <th style="width:105px">Result</th>
+                  <th>Pola Struktural</th>
+                  <th style="width:125px">Status</th>
+                </tr>
+              </thead>
+              <tbody id="history-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="footer">
+      <span>ALGORITMA ANGKA · Pure Python Analytics Engine (Hierarchical Bayes + Structural Mixture)</span>
+      <span class="mono" id="footer-model-name">--</span>
+    </footer>
+  </div>
+
+  <!-- TOAST -->
+  <div class="toast-container" id="toast-container"></div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
