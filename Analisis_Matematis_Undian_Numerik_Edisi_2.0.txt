@@ -1,0 +1,3487 @@
+BUKU REFERENSI · EDISI 2.0 · 20 DESEMBER 2026
+
+
+
+
+ANALISIS MATEMATIS
+HASIL UNDIAN NUMERIK
+Probabilitas, statistik inferensial, RNG, metode komunitas,
+simulasi Monte Carlo, dan evaluasi model
+untuk format 2D, 3D, dan 4D
+
+
+
+
+Memahami peluang, menguji klaim pola, dan membedakan
+sinyal statistik dari kebetulan.
+
+
+
+
+Yang baru di Edisi 2.0
+ — Koreksi kesalahan pada tabel Edisi 1.0 (peluang seluruh digit sama)
+ — Derivasi lengkap, 24 rumus bernomor + ringkasan 27 rumus, dan contoh hitung
+ — 9 simulasi yang benar-benar dijalankan (seed 20261220) beserta grafiknya
+ — Studi kasus end-to-end, 12 latihan berkunci jawaban, dan bab perjudian bertanggung jawab
+ — Kode Python teruji (audit_toolkit.py) dan templat laporan audit
+
+
+
+
+Disusun sebagai bahan pembelajaran dan penelitian statistik. Bukan panduan taruhan dan bukan jaminan prediksi.
+ANALISIS MATEMATIS HASIL UNDIAN NUMERIK | EDISI 2.0 · 2026                     Bukan panduan taruhan
+
+
+
+
+Tentang Edisi 2.0
+Edisi 1.0 (20 Desember 2026) adalah ringkasan yang padat. Edisi 2.0 mempertahankan seluruh
+kerangkanya, tetapi memperluasnya menjadi buku kerja: setiap konsep dijelaskan dari definisi,
+diturunkan rumusnya, diberi contoh hitung, lalu diuji dengan data dan simulasi yang
+benar-benar dijalankan sehingga pembaca dapat memeriksa sendiri angkanya.
+
+
+Apa yang berubah
+• Koreksi kesalahan. Tabel Bab 11 Edisi 1.0 menulis peluang 'seluruh digit sama' sebagai 1%,
+   0,1%, 0,01% untuk 2D, 3D, 4D. Itu adalah peluang satu string tertentu. Nilai yang benar adalah
+   10%, 1%, dan 0,1% (10 string dari 100, 1.000, dan 10.000). Teks Edisi 1.0 sudah menyebut
+   rumus yang benar (10/10k), tetapi tabelnya tidak konsisten.
+• Bab baru: multiple testing yang dikerjakan lengkap, analisis daya uji (berapa data yang
+   dibutuhkan), modulo bias pada RNG, taksonomi kesalahan umum, perjudian bertanggung jawab,
+   studi kasus end-to-end, latihan beserta kunci jawaban.
+• 9 simulasi dengan seed tetap (20261220) dan kode yang tersedia: hot digit, overdue, distribusi
+   p-value, pengujian berganda, daya uji, walk-forward, log loss, dataset contoh, dan taruhan
+   ganda. Semua angka di buku ini dihitung ulang, bukan disalin dari sumber lain.
+• Kode Python teruji (Lampiran D dan berkas audit_toolkit.py) serta templat laporan audit
+   (Lampiran E).
+• Referensi diperluas dari 12 menjadi lebih dari 40 entri, dengan catatan entri mana yang
+   detailnya masih perlu diverifikasi.
+
+  Soal referensi dan verifikasi
+  Daftar pustaka disusun dari pengetahuan penulis tanpa membuka ulang setiap sumber pada saat
+  penyusunan. Entri yang detail volume/halamannya belum lengkap diberi tanda (†). Sebelum
+  mengutip dalam karya akademik, periksa DOI, volume, dan halaman pada sumber aslinya, serta cek
+  apakah standar (misalnya NIST SP 800-22) sudah direvisi.
+
+
+
+Catatan penggunaan dan batasan
+Buku ini membahas undian numerik secara matematis dan ilmiah. Istilah 2D, 3D, dan 4D di sini
+berarti keluaran berupa string digit dengan panjang dua, tiga, atau empat. Aturan setiap
+penyelenggara dapat berbeda: urutan bisa dianggap penting atau tidak, angka dapat diambil
+dengan atau tanpa pengembalian, dan mekanismenya dapat berupa mesin fisik atau sistem
+komputasi. Buku ini tidak menyebut, menilai, atau merekomendasikan penyelenggara tertentu.
+
+  Pesan inti
+  Jika setiap kombinasi memiliki peluang sama dan setiap undian independen, riwayat hasil tidak
+  membuat suatu kombinasi menjadi 'jatuh tempo', 'panas', atau lebih mungkin muncul pada undian
+  berikutnya. Analisis historis berguna untuk audit dan pembelajaran; bukan jaminan hasil.
+
+Buku ini tidak mengarahkan pembaca untuk memasang taruhan, mengakali penyelenggara, atau
+mengejar kerugian. Perjudian pada umumnya dilarang di Indonesia, termasuk perjudian daring;
+pembaca bertanggung jawab memeriksa regulasi yang berlaku. Jika aktivitas perjudian
+menimbulkan tekanan finansial atau sulit dikendalikan, hentikan dan cari bantuan dari orang
+tepercaya atau tenaga profesional (lihat Bab 13).
+
+
+
+
+                                                 Halaman 2
+ANALISIS MATEMATIS HASIL UNDIAN NUMERIK | EDISI 2.0 · 2026                                     Bukan panduan taruhan
+
+
+
+
+Siapa yang cocok membaca buku ini
+• Mahasiswa statistik, informatika, atau sains data yang mencari studi kasus nyata tentang
+      pengujian hipotesis, multiple testing, dan overfitting.
+• Auditor, peneliti, atau jurnalis yang perlu menilai klaim 'pola' dan 'prediksi' secara kritis.
+• Pembaca awam yang ingin tahu mengapa 'angka yang lama tidak keluar' tidak berarti apa-apa
+      secara matematis.
+
+Prasyarat
+Cukup aljabar SMA dan pemahaman peluang dasar. Konsep yang lebih lanjut (chi-square, Bayesian,
+Markov) diperkenalkan dari awal. Bagian bertanda Penurunan singkat dapat dilewati tanpa
+kehilangan alur.
+
+
+Notasi yang dipakai
+ Simbol          Arti                                        Simbol         Arti
+
+ k               panjang string (2, 3, atau 4)               N              banyak keluaran mungkin = 10k
+
+ Xt              hasil undian ke-t (string k digit)          Xt,j           digit pada posisi j di undian ke-t
+
+                                                                            peluang suatu kejadian pada satu
+ n               banyak undian dalam data                    p
+                                                                            undian
+
+                 frekuensi teramati dan harapan                             hipotesis nol (undian adil dan
+ Oi, Ei                                                      H0
+                 kategori i                                                 independen)
+
+ α               taraf signifikansi (galat tipe I)           β, 1−β         galat tipe II dan daya uji
+
+ m               banyak uji yang dilakukan                   w              ukuran efek Cohen untuk chi-square
+
+ E[·], Var(·)    nilai harapan dan varians                   SD             simpangan baku = √Var
+
+                                                                            distribusi geometrik (menunggu sukses
+ Bin(n,p)        distribusi binomial                         Geo(p)
+                                                                            pertama)
+
+                 distribusi chi-square dengan df derajat
+ χ²df                                                        BH             prosedur Benjamini–Hochberg
+                 bebas
+                                                Tabel 0.1 — Notasi utama.
+
+
+
+
+                                                       Halaman 3
+ANALISIS MATEMATIS HASIL UNDIAN NUMERIK | EDISI 2.0 · 2026                                    Bukan panduan taruhan
+
+
+
+
+Daftar isi
+Tentang Edisi 2.0        . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .2
+Catatan penggunaan dan batasan . . . . . . . . . . . . . . . . . . . . . . . . . . . . 2
+   Notasi yang dipakai . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 3
+
+1. Ruang lingkup dan definisi format              . . . . . . . . . . . . . . . . . . . . . . . . . .6
+   1.1 Apa itu 2D, 3D, dan 4D . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 6
+   1.2 Nol di depan: string, bukan angka . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 6
+   1.3 Model matematis yang dipakai . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 6
+
+2. Ruang sampel dan probabilitas dasar                 . . . . . . . . . . . . . . . . . . . . . . . .7
+   2.1 Probabilitas klasik . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 7
+   2.2 Peluang muncul minimal sekali dalam n undian . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 7
+   2.3 Independensi dan sifat tanpa-memori . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 7
+   2.4 Nilai harapan dan variansi . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 8
+   2.5 Hukum bilangan besar bukan 'hukum rata-rata' . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 8
+   2.6 Pendekatan normal dan Teorema Limit Pusat . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 8
+   2.7 Kebetulan itu normal: paradoks ulang tahun dan pengumpul kupon . . . . . . . . . . . . . . . . . . . 9
+
+3. Kombinasi, permutasi, dan aturan urutan . . . . . . . . . . . . . . . . . . . . . . 10
+   3.1 Dengan pengembalian dan urutan penting . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 10
+   3.2 Tanpa pengembalian dan urutan penting . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 10
+   3.3 Tanpa pengembalian dan urutan tidak penting . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 10
+   3.4 Dengan pengembalian, tanpa urutan: kelompok tidak sama mungkin . . . . . . . . . . . . . . . . . 10
+   3.5 Pola digit: semua berbeda, kembar, pasangan . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 11
+   3.6 Peluang kejadian turunan . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 11
+   3.7 Distribusi jumlah digit . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 12
+   3.8 Ganjil–genap dan besar–kecil . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 12
+   3.9 Pemetaan dan 'angka cermin' . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 13
+   3.10 Menutup banyak string tidak menambah nilai harapan . . . . . . . . . . . . . . . . . . . . . . . . 13
+
+4. Distribusi digit dan frekuensi historis . . . . . . . . . . . . . . . . . . . . . . . . 14
+   4.1 Menghitung frekuensi . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 14
+   4.2 Hot, cold, dan overdue: definisi . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 14
+   4.3 Eksperimen 1: selalu ada digit yang 'panas' . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 14
+   4.4 Eksperimen 2: 'overdue' tidak membuat angka lebih mungkin . . . . . . . . . . . . . . . . . . . . . 15
+   4.5 Mengapa selalu ada angka yang 'lama sekali tidak keluar' . . . . . . . . . . . . . . . . . . . . . . . 16
+   4.6 Gambler's fallacy dan hot-hand fallacy . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 16
+   4.7 Ukuran jendela dan 'rezim waktu' . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 17
+
+5. Metode populer komunitas: definisi dan status bukti . . . . . . . . . . . . . . . . 18
+   5.1 Mengapa metode-metode itu terasa berhasil . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 19
+   5.2 Tujuh pertanyaan untuk menguji klaim 'metode' . . . . . . . . . . . . . . . . . . . . . . . . . . . . 19
+
+6. Statistik inferensial untuk audit hasil undian . . . . . . . . . . . . . . . . . . . . 20
+   6.1 Kerangka uji hipotesis . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 20
+   6.2 Chi-square goodness-of-fit . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 20
+   6.3 Z-score, interval kepercayaan, dan mengapa rata-rata digit tak bermakna . . . . . . . . . . . . . . . 21
+   6.4 Uji tambahan: pola, ganjil–genap, jumlah, independensi, runs, autokorelasi . . . . . . . . . . . . . . 22
+   6.5 Sampel kecil: uji eksak, Monte Carlo, dan permutasi . . . . . . . . . . . . . . . . . . . . . . . . . . 23
+   6.6 Ukuran efek dan daya uji: berapa data yang cukup? . . . . . . . . . . . . . . . . . . . . . . . . . . 24
+   6.7 Perilaku p-value di bawah H0 . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 25
+   6.8 Pengujian berganda (multiple testing) . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 25
+   6.9 Eksploratif vs konfirmatif . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 27
+   6.10 Panduan memilih uji . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 27
+
+7. RNG, PRNG, dan pengujian keacakan . . . . . . . . . . . . . . . . . . . . . . . . 28
+   7.1 Tiga jenis mekanisme undian . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 28
+   7.2 TRNG dan PRNG . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 28
+   7.3 Apa yang bisa dan tidak bisa dibuktikan oleh uji keacakan . . . . . . . . . . . . . . . . . . . . . . . 29
+
+
+
+                                                     Halaman 4
+ANALISIS MATEMATIS HASIL UNDIAN NUMERIK | EDISI 2.0 · 2026                                   Bukan panduan taruhan
+
+
+
+   7.4 Modulo bias: cacat halus saat mengubah bilangan acak menjadi digit . . . . . . . . . . . . . . . . . 29
+   7.5 Bias mekanis pada mesin fisik . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 30
+   7.6 Daftar periksa audit mekanisme . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 30
+
+8. Deret waktu, Markov, Bayesian, dan machine learning . . . . . . . . . . . . . . . 31
+   8.1 Rata-rata bergerak dan ilusi siklus . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 31
+   8.2 Entropi dan informasi bersama . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 31
+   8.3 Rantai Markov . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 31
+   8.4 Pembaruan Bayesian . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 31
+   8.5 Machine learning dan ruang keluaran yang terlalu besar . . . . . . . . . . . . . . . . . . . . . . . . 32
+   8.6 Kapan prediksi mungkin? Cacat mekanisme, bukan pola riwayat . . . . . . . . . . . . . . . . . . . . 33
+
+9. Simulasi Monte Carlo dan rancangan eksperimen . . . . . . . . . . . . . . . . . . 34
+   9.1 Berapa replikasi yang diperlukan . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 34
+   9.2 Ringkasan seluruh simulasi dalam buku ini . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 34
+   9.3 Rancangan eksperimen yang disarankan . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 34
+
+10. Evaluasi prediksi yang benar . . . . . . . . . . . . . . . . . . . . . . . . . . . . 35
+   10.1 Walk-forward validation . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 35
+   10.2 Metrik yang sesuai . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 36
+   10.3 Seberapa besar uji yang dibutuhkan? . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 36
+   10.4 Mengapa akurasi 73% bisa menyesatkan . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 36
+   10.5 Nilai harapan dan titik impas . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 37
+   10.6 Risiko: variansi tinggi dan 'strategi taruhan' . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 37
+
+11. Contoh analisis 2D, 3D, dan 4D . . . . . . . . . . . . . . . . . . . . . . . . . . . 39
+   11.1 Perbandingan tiga format . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 39
+   11.2 Studi kasus A: audit 500 undian 4D . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 39
+   11.3 Studi kasus B: 'angka ini sudah 500 undian tidak keluar' . . . . . . . . . . . . . . . . . . . . . . . 40
+   11.4 Studi kasus C: 'model kami akurat 73%' . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 40
+   11.5 Studi kasus D: ketika bias benar-benar ada . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 41
+   11.6 Latihan . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 41
+
+12. Kesalahan umum dan checklist audit                  . . . . . . . . . . . . . . . . . . . . . . . 42
+   12.1 Katalog kesalahan . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 42
+   12.2 Checklist sebelum mempercayai klaim . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 43
+   12.3 Tanda bahaya pada materi pemasaran 'prediksi' . . . . . . . . . . . . . . . . . . . . . . . . . . . 43
+
+13. Perjudian bertanggung jawab               . . . . . . . . . . . . . . . . . . . . . . . . . . . 44
+   13.1 Matematika yang perlu diingat . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 44
+   13.2 Bias kognitif yang memperkuat perilaku berjudi . . . . . . . . . . . . . . . . . . . . . . . . . . . . 44
+   13.3 Tanda-tanda perjudian menjadi masalah . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 44
+   13.4 Langkah praktis bila Anda atau orang dekat terdampak . . . . . . . . . . . . . . . . . . . . . . . . 45
+   13.5 Catatan hukum . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 45
+
+14. Glosarium       . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 46
+15. Referensi ilmiah dan sumber utama . . . . . . . . . . . . . . . . . . . . . . . . 48
+Lampiran A. Rumus ringkas             . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 50
+Lampiran B. Templat struktur dataset . . . . . . . . . . . . . . . . . . . . . . . . . 51
+Lampiran C. Tabel eksak dan nilai acuan . . . . . . . . . . . . . . . . . . . . . . . . 52
+   C.1 Distribusi jumlah digit (enumerasi seluruh string) . . . . . . . . . . . . . . . . . . . . . . . . . . . . 52
+   C.2 Nilai kuantil normal baku yang sering dipakai . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 53
+
+Lampiran D. Kode Python teruji (audit_toolkit.py) . . . . . . . . . . . . . . . . . . . 54
+Lampiran E. Templat laporan audit dan pra-registrasi . . . . . . . . . . . . . . . . . 57
+Lampiran F. Perubahan dari Edisi 1.0               . . . . . . . . . . . . . . . . . . . . . . . . . 58
+
+
+
+
+                                                    Halaman 5
+ANALISIS MATEMATIS HASIL UNDIAN NUMERIK | EDISI 2.0 · 2026                                 Bukan panduan taruhan
+
+
+
+
+1. Ruang lingkup dan definisi format
+
+1.1 Apa itu 2D, 3D, dan 4D
+Format 2D, 3D, dan 4D bukan model probabilitas yang berbeda secara fundamental. Ketiganya
+adalah ruang keluaran dengan panjang string digit berbeda. Jika setiap posisi dapat berisi digit 0
+sampai 9, dan digit boleh berulang, jumlah hasil berurutan adalah 10 pangkat banyaknya posisi.
+
+             Contoh              Banyak keluaran             Peluang satu hasil jika
+ Format                                                                                        Informasi (bit)
+             keluaran            berurutan                   seragam
+
+    2D              07                  10² = 100                      1/100 = 1%                   6,644
+
+    3D              407                10³ = 1.000                   1/1.000 = 0,1%                 9,966
+
+    4D             0407                10⁴ = 10.000                1/10.000 = 0,01%                13,288
+                 Tabel 1.1 — Ruang sampel tiga format. Kolom terakhir: entropi k·log₂10 (Bab 8).
+
+
+
+1.2 Nol di depan: string, bukan angka
+Nol di depan harus dipertahankan. String 0407 adalah keluaran empat digit; secara numerik
+nilainya sama dengan 407, tetapi sebagai label undian keduanya tidak boleh disamakan jika
+panjang format merupakan bagian dari aturan. Konsekuensi praktis: simpan hasil sebagai teks
+(bukan integer) agar spreadsheet atau pustaka data tidak menghapus nol awal, dan jangan
+menghitung 'rata-rata' dari hasil tersebut (Bab 6.3).
+
+
+1.3 Model matematis yang dipakai
+Untuk undian yang adil kita memakai model berikut. Setiap undian menghasilkan vektor digit (X1,
+…, Xk) dengan:
+
+• A1 (seragam): setiap digit bernilai 0–9 dengan peluang 1/10.
+• A2 (independen antar posisi): nilai satu posisi tidak memberi informasi tentang posisi lain.
+• A3 (independen antar undian): hasil undian t tidak memberi informasi tentang undian lain.
+• A4 (stabil): aturan dan mekanisme tidak berubah selama periode data.
+Format turunan (mis. 'tebak digit apa pun di hasil') dimodelkan sebagai kejadian di ruang sampel
+yang sama: peluang = (string yang memenuhi) ÷ N. Di bawah A1–A3 setiap string k digit memiliki
+peluang tepat 10−k. Seluruh audit statistik dalam buku ini adalah pemeriksaan: apakah
+data konsisten dengan A1–A4? Jika konsisten, tidak ada yang bisa diprediksi. Jika tidak
+(misalnya bias mesin atau RNG yang cacat), yang ditemukan adalah cacat mekanisme, bukan 'pola
+angka'.
+
+  Proposisi 1.1 — potongan digit tetap seragam
+  Jika string induk (misalnya 4D) memenuhi A1–A2, maka setiap potongan posisi (misalnya dua digit
+  terakhir sebagai 2D, atau tiga digit pertama sebagai 3D) juga seragam dan independen. Alasannya:
+  peluang gabungan sebuah potongan adalah hasil kali peluang digit-digitnya, yaitu 10−j untuk j digit.
+  Jadi 'mengambil 2D dari 4D' tidak menciptakan angka yang lebih atau kurang mungkin.
+
+Dua asumsi aturan yang harus diketahui. (1) Urutan penting: 407 berbeda dari 704; ruang
+sampel 3D adalah 1.000 string. (2) Urutan tidak penting: susunan digit yang sama dianggap satu
+kelompok; peluang bergantung pada banyaknya susunan berbeda (Bab 3.4).
+
+
+
+
+                                                    Halaman 6
+ANALISIS MATEMATIS HASIL UNDIAN NUMERIK | EDISI 2.0 · 2026                                 Bukan panduan taruhan
+
+
+
+
+2. Ruang sampel dan probabilitas dasar
+
+2.1 Probabilitas klasik
+Untuk hasil yang sama mungkin, peluang suatu kejadian A adalah jumlah hasil yang memenuhi
+dibagi jumlah seluruh hasil. Untuk format berurutan dengan digit independen dan seragam:
+
+                                                                                                           (2.1)
+
+
+               Jumlah               Peluang satu          Peluang satu string         Odds adil (kalah :
+ Format
+               kemungkinan          string                (persen)                    menang)
+
+    2D               100                    0,01                     1%                          99 : 1
+
+    3D               1.000                 0,001                    0,1%                        999 : 1
+
+    4D              10.000                0,0001                    0,01%                      9.999 : 1
+     Tabel 2.1 — Peluang satu string. 'Odds adil' adalah rasio yang membuat nilai harapan taruhan tepat nol.
+
+Kolmogorov merumuskan probabilitas lewat tiga aksioma: (i) P(A) ≥ 0; (ii) P(Ω) = 1; (iii) untuk
+kejadian saling lepas, peluang gabungan adalah jumlah peluang. Semua rumus lain di buku ini
+dapat diturunkan dari ketiganya.
+
+
+2.2 Peluang muncul minimal sekali dalam n undian
+Untuk satu target tetap dengan peluang p per undian, peluang target itu muncul minimal sekali
+dalam n undian independen adalah komplemen dari 'tidak muncul sama sekali':
+
+                                                                                                           (2.2)
+
+
+Rumus ini sering disalahpahami. Ia tidak berarti percobaan berikutnya menjadi lebih
+menguntungkan; peluang per percobaan tetap p. Ia hanya menghitung peluang seluruh rangkaian
+sebelum rangkaian itu dimulai.
+
+ n undian             2D (p = 1%)                    3D (p = 0,1%)                  4D (p = 0,01%)
+
+          1                      1,00%                          0,100%                        0,010%
+
+          10                     9,56%                          0,996%                        0,100%
+
+         100                     63,40%                         9,521%                        0,995%
+
+         1.000                  100,00%                        63,230%                        9,517%
+
+       10.000                   100,00%                        99,995%                        63,214%
+
+      100.000                   100,00%                        100,000%                       99,995%
+   Tabel 2.2 — Peluang satu target tetap muncul minimal sekali dalam n undian. Contoh Edisi 1.0: 4D, n = 100 →
+                                                    0,995%.
+
+Waktu tunggu juga dapat dihitung. Banyak undian yang diperlukan agar peluang minimal sekali
+mencapai 50% adalah n = ln(0,5)/ln(1−p): sekitar 69 undian untuk 2D, 693 untuk 3D, dan 6.931
+untuk 4D. Untuk 95%: sekitar 298, 2.994, dan 29.956 undian. Bila undian digelar sehari sekali,
+median waktu tunggu satu string 4D tertentu adalah sekitar 19,0 tahun.
+
+
+2.3 Independensi dan sifat tanpa-memori
+Dua kejadian A dan B independen bila P(A dan B) = P(A)·P(B), atau ekuivalen P(B | A) = P(B). Untuk
+undian: jika A3 benar, maka untuk sembarang riwayat x1, …, xt:
+
+
+
+                                                   Halaman 7
+ANALISIS MATEMATIS HASIL UNDIAN NUMERIK | EDISI 2.0 · 2026                                    Bukan panduan taruhan
+
+
+
+
+                                                                                                             (2.3)
+
+
+Konsekuensinya adalah sifat tanpa-memori (memoryless) dari waktu tunggu geometrik. Misalkan
+T adalah banyak undian hingga string target muncul. Maka P(T > g) = (1−p)g, dan:
+
+                                                                                                             (2.4)
+
+
+ Sudah menunggu g undian tidak mengubah sisa waktu tunggu. Median T untuk 2D/3D/4D adalah 69 / 693 / 6.932
+                             undian; rata-rata E[T] = 1/p = 100 / 1.000 / 10.000.
+
+
+  Mengapa 'jatuh tempo' tidak ada
+  Anggapan 'angka X sudah 2.000 undian tidak keluar, jadi sebentar lagi pasti keluar' mencampur dua
+  hal. (a) Sebelum mulai menunggu, peluang T > 2.000 memang kecil. (b) Setelah 2.000 undian
+  terlewati, peluang T = 2.001 sama dengan peluang pada undian pertama. Persamaan 2.4
+  membuktikannya. Bab 4 menunjukkan hal ini dalam simulasi 10 juta undian.
+
+
+
+2.4 Nilai harapan dan variansi
+Nilai harapan E[Y] adalah rata-rata berbobot peluang; variansi Var(Y) = E[(Y−E[Y])²]. Dua sifat yang
+sering dipakai: E[Y+Z] = E[Y]+E[Z] selalu berlaku, dan Var(Y+Z) = Var(Y)+Var(Z) bila Y dan Z
+independen. Untuk satu digit seragam D ∈ {0,…,9}:
+
+                                                                                                             (2.5)
+
+
+Untuk indikator 'digit ini adalah d' (peluang 0,1), nilai harapannya 0,1 dan variansinya 0,1·0,9 =
+0,09. Jika ada M digit, banyak kemunculan digit d berdistribusi Binomial(M; 0,1) dengan rata-rata
+0,1M dan SD = √(0,09M).
+
+
+2.5 Hukum bilangan besar bukan 'hukum rata-rata'
+Hukum bilangan besar menyatakan frekuensi relatif mendekati peluang ketika n membesar. Ia
+tidak menyatakan bahwa selisih absolut akan menyusut, apalagi bahwa penyimpangan masa lalu
+akan 'dikompensasi'. Selisih absolut justru tumbuh sebanding √n; hanya rasionya terhadap n yang
+menyusut.
+
+ Banyak digit     Harapan satu digit       SD =               Rentang ±1,96 SD             SD relatif terhadap
+ M                (0,1·M)                  √(0,09·M)          (95%)                        harapan
+
+      400                   40                    6,0                   28 – 52                    15,00%
+
+     4.000                 400                   19,0                 363 – 437                     4,74%
+
+    40.000                4.000                  60,0               3.882 – 4.118                   1,50%
+
+    400.000               40.000                 189,7             39.628 – 40.372                  0,47%
+ Tabel 2.3 — Variasi wajar frekuensi satu digit. 400 digit setara 100 undian 4D; 4.000 digit setara 1.000 undian 4D.
+
+Baris pertama penting: dalam 100 undian 4D, sebuah digit yang muncul 52 kali atau 28 kali sama
+sekali tidak mencurigakan, karena rentang wajarnya 28–52. Penyimpangan seperti itu adalah
+keadaan normal, bukan anomali.
+
+
+2.6 Pendekatan normal dan Teorema Limit Pusat
+Bila M besar dan p tidak ekstrem, Binomial(M, p) mendekati normal dengan rata-rata Mp dan
+variansi Mp(1−p). Aturan praktis: pakai pendekatan normal bila Mp ≥ 10 dan M(1−p) ≥ 10. Untuk
+
+
+
+
+                                                     Halaman 8
+ANALISIS MATEMATIS HASIL UNDIAN NUMERIK | EDISI 2.0 · 2026                               Bukan panduan taruhan
+
+
+
+kejadian langka (misalnya satu string 4D, p = 0,0001) dengan M kecil, pendekatan normal buruk;
+gunakan distribusi binomial/Poisson eksak atau simulasi. Teorema Limit Pusat juga menjelaskan
+mengapa jumlah digit (Bab 3.7) berbentuk lonceng walaupun digit asalnya seragam.
+
+
+2.7 Kebetulan itu normal: paradoks ulang tahun dan
+pengumpul kupon
+Manusia meremehkan seberapa sering kebetulan terjadi. Dua hasil klasik membantu mengkalibrasi
+intuisi.
+
+
+Paradoks ulang tahun (pengulangan hasil)
+Dari n undian independen pada N kemungkinan seragam, peluang belum ada satu pun string yang
+                          n−1
+berulang adalah ∏            (1 − i/N). Komplemennya adalah peluang adanya pengulangan:
+                    i=0
+
+
+
+                                                                                                        (2.6)
+
+
+
+Pengulangan pertama mencapai peluang 50% pada n = 13 undian untuk 2D (N = 100), 38 untuk
+3D, dan hanya 119 untuk 4D. Dalam 100 undian 4D, peluang minimal dua hasil sama adalah
+39,1%; dalam 200 undian, 86,5%. Jadi 'hasil yang sama keluar lagi' bukan tanda pola, melainkan
+keniscayaan matematis.
+
+
+
+
+                    Gambar 2.1 — Peluang minimal ada satu hasil berulang (dihitung eksak).
+
+
+Pengumpul kupon (menunggu semua hasil muncul)
+Waktu rata-rata hingga semua N hasil muncul minimal sekali adalah N·HN, dengan HN = 1 + 1/2 +
+… + 1/N (bilangan harmonik).
+
+ Target                               N            E[waktu] (undian)      Catatan
+
+ Semua 10 digit muncul di satu
+                                           10                29,3         tidak sampai 3 kali lipat N
+ posisi
+
+ Semua string 2D muncul                    100               518,7        ≈ 5,2 × N
+
+ Semua string 3D muncul                   1.000              7.485        ≈ 7,5 × N
+
+                                                                          ≈ 9,8 × N; sekitar 268 tahun pada
+ Semua string 4D muncul                   10.000          97.876
+                                                                          undian harian
+                                     Tabel 2.4 — Waktu pengumpul kupon.
+
+Implikasinya: mayoritas string 4D belum pernah muncul pada riwayat yang masuk akal. Itu akibat
+ukuran ruang sampel, bukan 'kekosongan yang harus terisi' (lihat juga Bab 8).
+
+
+
+
+                                                   Halaman 9
+ANALISIS MATEMATIS HASIL UNDIAN NUMERIK | EDISI 2.0 · 2026                            Bukan panduan taruhan
+
+
+
+
+3. Kombinasi, permutasi, dan aturan
+urutan
+Jangan menggunakan satu rumus sebelum aturan permainan diketahui. Perbedaan 'dengan/tanpa
+pengembalian' dan 'urutan penting/tidak penting' mengubah ruang sampel dan peluang. Tabel di
+bawah merangkum empat kombinasi aturan untuk digit 0–9.
+
+ Aturan                                    Rumus                            2D        3D        4D
+                                             k
+ Dengan pengembalian, urutan penting       10                                100       1.000     10.000
+
+ Tanpa pengembalian, urutan penting        P(10,k) = 10!/(10−k)!                 90    720          5.040
+
+ Tanpa pengembalian, urutan tidak
+                                           C(10,k) = 10!/[k!(10−k)!]             45    120            210
+ penting
+
+ Dengan pengembalian, urutan tidak
+                                           C(k+9, k)                             55    220            715
+ penting
+                                     Tabel 3.1 — Empat model pengambilan.
+
+
+
+3.1 Dengan pengembalian dan urutan penting
+Asumsi paling sederhana untuk 2D/3D/4D: setiap posisi dipilih dari 10 digit dan boleh berulang.
+Banyak string = 10k (prinsip perkalian).
+
+
+3.2 Tanpa pengembalian dan urutan penting
+Jika digit tidak boleh berulang: 10 pilihan untuk posisi pertama, 9 untuk kedua, dan seterusnya.
+Banyak urutan 90 untuk 2D, 720 untuk 3D, dan 5.040 untuk 4D. Perhatikan bahwa 720/1.000 =
+72% dan 5.040/10.000 = 50,4% (lihat Tabel 3.3): inilah peluang semua digit berbeda pada model
+dengan pengembalian.
+
+
+3.3 Tanpa pengembalian dan urutan tidak penting
+Jumlah kelompok digit tanpa memperhatikan urutan adalah C(10,2) = 45 untuk 2 digit, 120 untuk 3
+digit, dan 210 untuk 4 digit. Namun peluang suatu kelompok tertentu dalam undian berurutan tidak
+selalu sama: kelompok dengan digit berulang memiliki jumlah permutasi berbeda (Bab 3.4).
+
+
+3.4 Dengan pengembalian, tanpa urutan: kelompok tidak sama
+mungkin
+Bila urutan tidak penting namun digit boleh berulang, banyak kelompok berbeda (multiset) adalah
+C(k+9, k): 55, 220, dan 715. Kelompok-kelompok ini tidak sama mungkin. Peluang sebuah
+kelompok = (banyak permutasi berbeda dari kelompok itu) ÷ 10k, dengan banyak permutasi =
+k!/(m1!·m2!·…) bila digit berulang m1, m2, … kali.
+
+                                                        Permutasi      Banyak          Peluang tiap
+ Format      Tipe kelompok             Contoh
+                                                        berbeda        kelompok        kelompok
+
+     2D      dua digit berbeda             {1,2}                 2           45                2%
+
+     2D      kembar                        {1,1}                 1           10                1%
+
+     3D      semua berbeda                {1,2,3}                6          120                0,6%
+
+     3D      sepasang                     {1,1,2}                3           90                0,3%
+
+
+
+
+                                                    Halaman 10
+ANALISIS MATEMATIS HASIL UNDIAN NUMERIK | EDISI 2.0 · 2026                               Bukan panduan taruhan
+
+
+
+
+                                                       Permutasi        Banyak            Peluang tiap
+ Format      Tipe kelompok            Contoh
+                                                       berbeda          kelompok          kelompok
+
+     3D      tiga sama                   {1,1,1}                1             10                 0,1%
+
+     4D      semua berbeda              {1,2,3,4}               24            210               0,24%
+
+     4D      sepasang + 2 lain          {1,1,2,3}               12            360               0,12%
+
+     4D      dua pasang                 {1,1,2,2}               6             45                0,06%
+
+     4D      tiga sama + 1              {1,1,1,2}               4             90                0,04%
+
+     4D      empat sama                 {1,1,1,1}               1             10                0,01%
+Tabel 3.2 — Kelompok tak berurutan dan peluangnya. Cek: 4D → 210·24 + 360·12 + 45·6 + 90·4 + 10·1 = 10.000.
+
+
+  Konsekuensi 'bolak-balik'
+  Jika sebuah permainan menganggap 407 dan 704 sama (urutan tak penting), peluang menang untuk
+  satu kelompok berisi tiga digit berbeda memang 6 kali lebih besar daripada satu string berurutan.
+  Tetapi permainan semacam itu hampir selalu membayar lebih kecil untuk mengimbanginya. Tidak
+  ada 'diskon' gratis: cakupan lebih luas = peluang lebih besar = pembayaran lebih kecil.
+
+
+
+3.5 Pola digit: semua berbeda, kembar, pasangan
+Dari enumerasi lengkap seluruh string (dihitung komputer, bukan perkiraan), diperoleh sebaran
+pola berikut. Pola ditulis sebagai pengelompokan digit, misalnya '211' = satu pasang + dua digit
+lain yang berbeda.
+
+ Format       Pola                                 Contoh            Banyak string          Peluang
+
+     2D       semua berbeda                              07                   90                 90,00%
+
+     2D       kembar (semua sama)                        77                   10                 10,00%
+
+     3D       semua berbeda                              407                 720                 72,00%
+
+     3D       sepasang                                   770                 270                 27,00%
+
+     3D       semua sama                                 777                  10                  1,00%
+
+     4D       semua berbeda                             0407                5.040                50,40%
+
+     4D       sepasang saja                             0770                4.320                43,20%
+
+     4D       dua pasang                                0077                 270                  2,70%
+
+     4D       tiga sama + 1                             7770                 360                  3,60%
+
+     4D       semua sama                                7777                  10                  0,10%
+ Tabel 3.3 — Sebaran pola digit (enumerasi eksak). 'Angka kembar' pada 2D (11, 22, …, 99, 00) berpeluang 10%,
+                       pada 3D 'tiga sama' berpeluang 1%, pada 4D 'empat sama' 0,1%.
+
+
+  Koreksi dari Edisi 1.0
+  Peluang seluruh digit sama adalah 10/10k = 10% (2D), 1% (3D), dan 0,1% (4D). Edisi 1.0 salah
+  menuliskan 1%, 0,1%, 0,01% pada tabelnya; angka itu adalah peluang satu string tertentu, bukan
+  peluang keluarga 10 string (00, 11, …, 99).
+
+
+
+3.6 Peluang kejadian turunan
+Kejadian turunan dihitung dengan prinsip 'hitung string yang memenuhi, bagi N'. Beberapa contoh
+yang sering dipertanyakan:
+
+
+
+
+                                                   Halaman 11
+ANALISIS MATEMATIS HASIL UNDIAN NUMERIK | EDISI 2.0 · 2026                                       Bukan panduan taruhan
+
+
+
+
+ Kejadian                                          2D          3D           4D          Rumus
+
+ Digit tertentu (mis. 7) muncul minimal sekali
+                                                      19,00%    27,10%       34,39%     1 − 0,9k
+ di mana pun
+
+ Digit tertentu muncul tepat 2 kali                   1,00%      2,70%       4,86%      C(k,2)·0,1²·0,9k−2
+
+ Digit tertentu muncul di posisi tertentu              10%           10%      10%       1/10
+
+ Semua digit berbeda                                   90%           72%     50,4%      10·9·…/10k
+
+ Semua digit sama                                      10%           1%       0,1%      10/10k
+
+ Paling tidak satu pasangan digit sama                 10%           28%     49,6%      1 − peluang semua berbeda
+              Tabel 3.4 — Peluang beberapa kejadian turunan (digit boleh berulang, urutan penting).
+
+
+
+3.7 Distribusi jumlah digit
+Jumlah digit S = X1+…+Xk adalah fitur turunan populer. Rata-ratanya E[S] = 4,5k dan variansinya
+Var(S) = 8,25k (karena digit independen). Distribusi lengkapnya dapat dihitung eksak dengan
+konvolusi atau enumerasi, dan tidak seragam: jumlah tengah punya jauh lebih banyak susunan
+daripada jumlah ekstrem.
+
+Contoh: untuk string 4D 0407, jumlahnya 0+4+0+7 = 11. Jumlah 0 hanya dihasilkan satu string
+(0000, peluang 0,01%), sedangkan jumlah 18 dihasilkan 670 string (peluang 6,7%). Peluang
+jumlah 4D berada dalam ±5 dari rata-rata 18 (yaitu 13–23) adalah 64,8%. Karena itu 'jumlah digit'
+yang tampak 'sering' berada di sekitar 18 bukanlah pola; itu bentuk lonceng yang wajib terjadi.
+
+
+
+
+             Gambar 3.1 — Distribusi eksak jumlah digit untuk 2D, 3D, 4D (enumerasi seluruh string).
+
+                                                                                  Peluang jumlah ekstrem (0
+ Format      E[S]         SD(S)        Jumlah modus       Peluang modus
+                                                                                  atau maksimum)
+
+    2D           9           4,06             9                  10,0%                    1% masing-masing
+
+    3D         13,5          4,97         13 dan 14        7,5% masing-masing            0,1% masing-masing
+
+    4D          18           5,74             18                     6,7%               0,01% masing-masing
+                     Tabel 3.5 — Ringkasan distribusi jumlah digit. Tabel lengkap ada di Lampiran C.
+
+
+
+3.8 Ganjil–genap dan besar–kecil
+Karena setiap digit independen dan ganjil dengan peluang 1/2, banyak digit ganjil dalam satu string
+berdistribusi Binomial(k; 0,5). Untuk 4D: peluang 0, 1, 2, 3, 4 digit ganjil berturut-turut adalah 1/16,
+4/16, 6/16, 4/16, 1/16 (6,25%; 25%; 37,5%; 25%; 6,25%). Untuk 3D: 1/8, 3/8, 3/8, 1/8. Kategori
+'besar–kecil' (0–4 vs 5–9) menghasilkan distribusi yang sama. Batas kategori harus ditetapkan
+sebelum melihat data; memilih batas setelah melihat data adalah salah satu bentuk p-hacking.
+
+
+
+                                                        Halaman 12
+ANALISIS MATEMATIS HASIL UNDIAN NUMERIK | EDISI 2.0 · 2026                       Bukan panduan taruhan
+
+
+
+
+3.9 Pemetaan dan 'angka cermin'
+Banyak metode komunitas adalah fungsi pemetaan f yang mengubah hasil menjadi kategori lain
+(cermin, shio, kelompok, dll.). Prinsip umum: P(f(X) ∈ S) = |f−1(S)| / N. Jika f adalah
+korespondensi satu-satu (bijeksi), distribusi seragam tetap seragam; misalnya pemetaan cermin d
+→ (d+5) mod 10 hanya menukar label digit. Jika f banyak-ke-satu, kategori hasilnya tidak lagi sama
+mungkin, tetapi peluangnya tetap dapat dihitung dari ukuran 'gudang' tiap kategori. Di kedua
+kasus tidak ada pemetaan yang menciptakan informasi baru tentang undian berikutnya.
+
+
+3.10 Menutup banyak string tidak menambah nilai harapan
+Memilih m string berbeda memberi peluang menang m/N dalam satu undian, tetapi biayanya m
+kali taruhan. Rasio peluang terhadap biaya tidak berubah. Prosedur 'wheeling' atau 'reduced
+system' menata himpunan pilihan agar cakupan tertentu terpenuhi (misalnya 'jika minimal 3 dari 6
+angka terpilih ada pada himpunan, maka ada satu tiket yang berisi 2 di antaranya'). Itu adalah
+masalah covering design yang menarik secara kombinatorik, tetapi ia mengatur sebaran hasil
+di antara tiket Anda, bukan peluang hasil undian, dan nilai harapan total tidak berubah.
+
+
+
+
+                                                 Halaman 13
+ANALISIS MATEMATIS HASIL UNDIAN NUMERIK | EDISI 2.0 · 2026                                        Bukan panduan taruhan
+
+
+
+
+4. Distribusi digit dan frekuensi
+historis
+
+4.1 Menghitung frekuensi
+Untuk data historis yang terdiri dari n hasil, setiap hasil memiliki k posisi digit. Frekuensi total digit
+d adalah banyaknya kemunculan d di seluruh posisi dan seluruh undian:
+
+
+                                                                                                                   (4.1)
+
+
+     I(·) bernilai 1 jika kondisi benar dan 0 jika salah. Frekuensi relatif: F(d)/(n·k). Harapan di bawah H₀: n·k/10.
+
+Frekuensi per posisi dihitung terpisah, Fj(d) = Σt I(Xt,j = d), dengan harapan n/10 untuk tiap digit.
+Analisis per posisi penting karena digit pertama, kedua, dan seterusnya dapat diuji terpisah, dan
+karena mekanisme fisik (mis. satu tabung bola per posisi) bisa saja bias hanya pada satu posisi.
+
+  Peringatan multiple testing
+  Menguji banyak posisi, banyak rentang waktu, dan banyak pola meningkatkan risiko menemukan
+  hasil signifikan secara kebetulan. Satu dataset 4D dengan 4 posisi, 10 digit, 20 jendela waktu, dan
+  15 jenis pola sudah menyediakan ribuan 'peluang' untuk menemukan sesuatu yang tampak ganjil
+  (Bab 6.8).
+
+
+
+4.2 Hot, cold, dan overdue: definisi
+• Hot number: digit atau string dengan frekuensi relatif tinggi pada jendela data tertentu.
+• Cold number: digit atau string dengan frekuensi relatif rendah.
+• Overdue / gap: banyak undian sejak kemunculan terakhir (waktu sejak terakhir muncul).
+Ketiganya adalah deskripsi data masa lalu. Pada proses independen dengan peluang tetap, hasil
+sebelumnya tidak mengubah peluang berikutnya. 'Sudah lama tidak keluar' bukan alasan
+matematis bahwa angka harus segera muncul. Tiga eksperimen berikut membuktikannya dengan
+angka.
+
+
+4.3 Eksperimen 1: selalu ada digit yang 'panas'
+Kita simulasikan 100.000 'riwayat' masing-masing berisi 100 undian 4D acak murni (400 digit).
+Pada setiap riwayat kita catat frekuensi digit terpanas dan terdingin. Harapan setiap digit adalah
+40 dan SD satu digit 6,0.
+
+ Pertanyaan                                                   Hasil simulasi
+
+ Rata-rata frekuensi digit terpanas                           50,0 (harapan 'rata-rata' hanya 40)
+
+ Rata-rata frekuensi digit terdingin                          30,6
+
+ P(digit terpanas muncul ≥ 45 kali)                           98,1%
+
+ P(digit terpanas muncul ≥ 50 kali)                           50,8%
+
+ P(digit terdingin muncul ≤ 30 kali)                          45,1%
+
+ P(uji chi-square menyatakan signifikan, α = 5%)              5,06% (≈ 5%, seperti seharusnya)
+         Tabel 4.1 — Digit panas/dingin pada data yang benar-benar acak (100.000 riwayat × 100 undian).
+
+
+
+
+                                                      Halaman 14
+ANALISIS MATEMATIS HASIL UNDIAN NUMERIK | EDISI 2.0 · 2026                               Bukan panduan taruhan
+
+
+
+
+Gambar 4.1 — Sebaran frekuensi digit terpanas. Hampir tidak pernah mendekati 40; 'panas' adalah akibat memilih
+                                         nilai maksimum dari 10 digit.
+
+Pelajaran: memilih nilai maksimum dari sepuluh kandidat hampir pasti menghasilkan sesuatu yang
+'jauh di atas rata-rata'. Itu bukan sinyal, itu statistik urutan (order statistic). Itulah sebabnya uji
+yang benar adalah uji omnibus (chi-square atas kesepuluh digit sekaligus) atau koreksi pengujian
+berganda; keduanya tetap menjaga laju positif palsu di 5%.
+
+
+4.4 Eksperimen 2: 'overdue' tidak membuat angka lebih
+mungkin
+Kita simulasikan 10 juta undian dengan p = 1% (setara satu string 2D tertentu). Untuk setiap
+undian kita lihat berapa lama string itu sudah absen (gap), lalu mengestimasi peluang ia muncul
+pada undian itu bersyarat gap yang sudah panjang. Jika 'jatuh tempo' benar, peluang harus naik
+jauh di atas 1% untuk gap yang panjang.
+
+ Syarat: gap       Banyak undian                Peluang muncul
+                                                                        95% CI (±1,96 SE)           Harapan
+ saat ini          memenuhi syarat              (estimasi)
+
+       ≥0                  10.000.000                  0,997%                0,99% – 1,00%           1,00%
+
+       ≥ 50                 6.055.380                  1,000%                0,99% – 1,01%           1,00%
+
+      ≥ 100                 3.659.697                  1,005%                1,00% – 1,02%           1,00%
+
+      ≥ 200                 1.334.994                  0,997%                0,98% – 1,01%           1,00%
+
+      ≥ 300                  491.961                   0,985%                0,96% – 1,01%           1,00%
+
+      ≥ 500                  65.775                    1,032%                0,96% – 1,11%           1,00%
+        Tabel 4.2 — Peluang muncul bersyarat panjang gap (simulasi 10.000.000 undian, seed 20261220).
+
+
+
+
+                                                 Halaman 15
+ANALISIS MATEMATIS HASIL UNDIAN NUMERIK | EDISI 2.0 · 2026                                Bukan panduan taruhan
+
+
+
+
+Gambar 4.2 — Kiri: peluruhan geometrik P(gap > g). Kanan: peluang muncul bersyarat gap tetap ≈ 1% pada semua
+                                                   ambang.
+
+Hal yang sama berlaku untuk arah sebaliknya ('hot hand'): setelah sebuah string baru saja muncul,
+peluang ia muncul lagi pada undian berikutnya adalah 1,02% (dari 99.744 kemunculan), tidak
+berbeda dari 1%. Semua selisih tadi berada dalam kesalahan sampling.
+
+
+4.5 Mengapa selalu ada angka yang 'lama sekali tidak keluar'
+Untuk satu string tertentu, peluang absen selama g undian adalah (1−p)g. Bila g = 5N, peluangnya
+   −5
+≈e      = 0,67%. Tetapi ada N string. Maka pada sembarang saat, jumlah string yang absen
+selama ≥ 5N undian diperkirakan N × 0,67%: sekitar 0,7 string untuk 2D (g ≥ 500), 6,7 untuk
+3D (g ≥ 5.000), dan 67 untuk 4D (g ≥ 50.000). Setiap kali orang melihat daftar 'angka paling lama
+tidak keluar', ia melihat nilai ekstrem dari ribuan string, bukan sesuatu yang istimewa.
+
+                                                                                      Peluang string itu
+                       Ambang         P(satu string          Jumlah string
+ Format    N                                                                          muncul di undian
+                       absen g        absen ≥ g)             diharapkan absen ≥ g
+                                                                                      berikutnya
+
+   2D          100         500              0,66%                     0,7                        1%
+
+   3D          1.000       5.000            0,67%                     6,7                       0,1%
+
+   4D        10.000       50.000            0,67%                    67,4                      0,01%
+   Tabel 4.3 — Absen sangat lama itu biasa terjadi pada seseorang di antara banyak string, dan tidak mengubah
+                                           peluang undian berikutnya.
+
+
+
+4.6 Gambler's fallacy dan hot-hand fallacy
+Gambler's fallacy adalah keyakinan keliru bahwa hasil acak independen harus segera
+'mengoreksi' hasil masa lalu. Hot-hand fallacy adalah kecenderungan menganggap hasil yang
+baru sering muncul akan terus berlanjut. Keduanya berakar dari 'hukum bilangan kecil' (Tversky &
+Kahneman, 1971): orang berharap sampel kecil mencerminkan proporsi populasinya.
+
+Penelitian empiris tentang kedua bias ini (Clotfelter & Cook 1993; Suetens dkk. 2016; Kong dkk.
+2020; Polin & Benisaac 2023; Dillon & Lybbert 2024) meneliti perilaku pemain dalam memilih
+angka, bukan kemampuan memprediksi hasil undian. Hasilnya konsisten: pemain cenderung
+menghindari angka yang baru menang (gambler's fallacy) dalam banyak konteks; sementara hasil
+undian itu sendiri tetap tidak dapat diprediksi. Bagi permainan parimutuel (hadiah dibagi di antara
+pemenang), kecenderungan memilih angka populer memengaruhi besarnya bagi hadiah, bukan
+peluang menang (Stern & Cover 1989; Wang dkk. 2023).
+
+
+
+                                                  Halaman 16
+ANALISIS MATEMATIS HASIL UNDIAN NUMERIK | EDISI 2.0 · 2026                        Bukan panduan taruhan
+
+
+
+
+  Dua kekeliruan yang saling berlawanan sama-sama salah
+  'Sudah lama tidak keluar, pasti keluar' (gambler's fallacy) dan 'sedang sering keluar, pasti keluar
+  lagi' (hot hand) saling bertentangan, namun pengikut keduanya sama-sama merasa punya bukti dari
+  data. Itu pertanda bahwa data historis dapat dibaca untuk mendukung kesimpulan apa pun bila kita
+  memilih jendela dan definisinya setelah melihat hasil.
+
+
+
+4.7 Ukuran jendela dan 'rezim waktu'
+Pilihan jendela (30, 50, 100, 365 undian) adalah derajat kebebasan peneliti. Bila Anda mencoba
+banyak jendela dan hanya melaporkan yang 'berhasil', Anda melakukan pengujian berganda tanpa
+koreksi. Sebelum analisis, tetapkan satu atau dua jendela berdasarkan alasan di luar data, lalu
+laporkan semuanya. Jika aturan permainan berubah (rules_version berbeda), data sebelum dan
+sesudah perubahan tidak boleh digabung (Lampiran B).
+
+
+
+
+                                                 Halaman 17
+ANALISIS MATEMATIS HASIL UNDIAN NUMERIK | EDISI 2.0 · 2026                                     Bukan panduan taruhan
+
+
+
+
+5. Metode populer komunitas: definisi
+dan status bukti
+Istilah komunitas tidak selalu mempunyai definisi baku. Tabel berikut merapikan istilah yang umum
+dijumpai menjadi fitur yang bisa dihitung dan diuji. Keberadaan rumus tidak membuktikan
+daya prediksi: sebuah rumus hanyalah cara menghitung angka dari data lama; ia berguna hanya
+bila ada bukti out-of-sample bahwa angka itu memprediksi hasil baru.
+
+                       Operasionalisasi
+ Metode / istilah                                      Peluang / uji yang benar       Status bukti
+                       statistik
+
+                                                       Chi-square omnibus;
+                       Frekuensi digit atau string                                    Deskriptif; selalu ada 'panas'
+ Hot / cold                                            bandingkan dengan Tabel
+                       pada jendela data                                              pada data acak
+                                                       4.1
+
+                       Selisih indeks undian
+                                                       Geometrik tanpa-memori         Tidak membuat hasil 'wajib'
+ Overdue / gap         sekarang dan kemunculan
+                                                       (Pers. 2.4)                    muncul (Bab 4.4)
+                       terakhir
+
+                       Frekuensi digit pada posisi     Chi-square satu posisi, df =   Uji distribusi posisi; tidak
+ Ekor
+                       terakhir                        9                              prediktif jika lolos
+
+                       Frekuensi digit pada posisi     Chi-square satu posisi, df =
+ Kepala                                                                               Idem
+                       pertama                         9
+
+                       Banyak digit ganjil/genap       Binomial(k; 0,5); chi-square   Bandingkan dengan
+ Ganjil–genap
+                       per hasil                       df = k                         distribusi teoretis
+
+                                                                                      Batas harus ditetapkan
+ Besar–kecil           Kategori 0–4 vs 5–9             Binomial(k; 0,5)
+                                                                                      sebelum analisis
+
+                       Jumlah seluruh digit pada                                      Lonceng itu normal, bukan
+ Jumlah digit                                          Distribusi eksak (Bab 3.7)
+                       string                                                         pola
+
+                       Digit berulang, mis. 11,                                       Peluang bergantung format
+ Angka kembar                                          Tabel 3.3
+                       707, 1221                                                      dan aturan
+
+                       Frekuensi pasangan atau         Chi-square pada 100 /          Perlu koreksi pengujian
+ Pasangan / triple
+                       triplet pada posisi tertentu    1.000 sel; perlu koreksi       berganda
+
+                       Pemetaan digit menurut                                         Aturan berbeda-beda; bukan
+ Angka cermin                                          |f−1(S)|/N (Bab 3.9)
+                       aturan tertentu                                                hukum probabilitas
+
+ Bolak-balik /         Menganggap semua                                               Cakupan naik, pembayaran
+                                                       Multinomial (Tabel 3.2)
+ permutasi             susunan digit sama                                             turun
+
+                       Menata subset kombinasi
+ Wheeling /                                                                           Mengubah cakupan pilihan,
+                       agar cakupan tertentu           Covering design (Bab 3.10)
+ reduced system                                                                       bukan peluang hasil undian
+                       tercapai
+
+ Rata-rata
+                       Menghaluskan digit mentah       Tidak bermakna untuk data
+ bergerak / regresi                                                                   Menciptakan korelasi semu
+                       sebagai besaran kontinu         nominal (Bab 6.3)
+ pada angka
+
+ 'Rumus', tabel
+                       Fungsi dari hasil masa lalu     Wajib diuji walk-forward       Tanpa uji out-of-sample =
+ indeks, pola
+                       menjadi angka tebakan           (Bab 10)                       klaim tak teruji
+ buatan sendiri
+
+                                                                                      Tidak dapat difalsifikasi;
+ Tafsir mimpi, shio,   Pemetaan simbol ke angka        Tidak ada mekanisme
+                                                                                      pemetaannya bersifat
+ kode simbol           berdasarkan konvensi            kausal yang dapat diuji
+                                                                                      arbitrer
+                  Tabel 5.1 — Metode komunitas yang umum, operasionalisasi, dan status buktinya.
+
+
+
+
+                                                      Halaman 18
+ANALISIS MATEMATIS HASIL UNDIAN NUMERIK | EDISI 2.0 · 2026                        Bukan panduan taruhan
+
+
+
+
+5.1 Mengapa metode-metode itu terasa berhasil
+Sebagian besar keyakinan pada metode pola bukan karena data mendukungnya, tetapi karena
+otak kita kuat dalam mencari pola dan lemah dalam menghitung kebetulan. Mekanisme psikologis
+dan statistik yang bekerja:
+
+1. Bias konfirmasi: kemenangan diingat dan dihitung, kegagalan dilupakan atau 'dijelaskan'.
+2. Penafsiran setelah kejadian (post hoc): rumus yang fleksibel selalu dapat disetel agar
+   cocok dengan hasil yang sudah diketahui (Texas sharpshooter: menembak dulu, menggambar
+   sasaran kemudian).
+3. Pengujian berganda tersembunyi: mencoba 50 rumus lalu menyebarkan yang 'berhasil'
+   pada 10 undian terakhir (Bab 6.8).
+4. Bias selamat (survivorship): hanya pengguna yang kebetulan menang yang bercerita; yang
+   kalah diam.
+5. Hukum bilangan kecil: menganggap deretan pendek harus tampak 'acak' (tidak ada
+   pengulangan, rata antara ganjil dan genap), padahal acak sejati justru penuh gugus dan
+   pengulangan (Bab 2.7).
+6. Ilusi kendali: memilih sendiri angka atau memakai 'sistem' membuat orang merasa
+   memengaruhi hasil.
+7. Near miss: hampir menang (satu digit meleset) terasa seperti 'sudah dekat', padahal secara
+   matematis sama dengan meleset jauh.
+
+
+5.2 Tujuh pertanyaan untuk menguji klaim 'metode'
+1. Apa definisi operasional metodenya? Dapatkah orang lain menerapkannya dan mendapat
+   hasil yang sama persis?
+2. Apa hipotesis yang diuji dan statistik apa yang menilainya? Ditetapkan sebelum atau
+   sesudah melihat data?
+3. Berapa banyak varian metode yang dicoba sebelum menemukan yang dilaporkan?
+4. Apa baseline yang dibandingkan? (tebakan seragam, tebakan acak, 'ambil angka terakhir')
+5. Apakah ada uji out-of-sample yang berada setelah masa pembuatan metode?
+6. Berapa ukuran sampelnya dan berapa ketidakpastiannya (interval kepercayaan)?
+7. Apakah hasilnya direplikasi oleh pihak lain pada periode dan sumber data berbeda?
+
+  Aturan praktis
+  Jika sebuah klaim gagal menjawab pertanyaan 3, 4, atau 5, anggap klaim itu belum terbukti,
+  seberapa pun meyakinkan contoh-contohnya.
+
+
+
+
+                                                 Halaman 19
+ANALISIS MATEMATIS HASIL UNDIAN NUMERIK | EDISI 2.0 · 2026                                    Bukan panduan taruhan
+
+
+
+
+6. Statistik inferensial untuk audit hasil
+undian
+Bab ini adalah inti metodologis buku. Setiap uji dijelaskan dengan rumus, syarat berlakunya, dan
+contoh hitung pada dataset sintetis yang sama. Dataset itu terdiri dari 500 undian 4D yang
+dibangkitkan komputer dengan generator seragam (NumPy PCG64, seed 20261220). Karena
+dibangkitkan dari model adil, H0 benar menurut konstruksi: setiap 'temuan' yang muncul adalah
+positif palsu. Ini sengaja, agar pembaca melihat seperti apa data acak murni ketika diuji.
+
+Dua puluh undian pertama: 8026, 6492, 9770, 5542, 1688, 5972, 1577, 5749, 1019, 0676, 8597,
+2659, 3918, 8642, 6021, 1101, 4987, 7505, 0634, 1829 …
+
+
+6.1 Kerangka uji hipotesis
+Uji hipotesis membandingkan data dengan sebuah model nol. Langkahnya: (1) rumuskan H0 (mis.
+'digit seragam dan independen'); (2) pilih statistik uji T yang mengukur penyimpangan; (3) hitung
+distribusi T di bawah H0; (4) hitung p-value; (5) putuskan menolak H0 bila p < α yang ditetapkan
+sebelumnya.
+
+  Apa itu p-value (dan bukan)
+  Definisi: p-value adalah peluang memperoleh statistik uji setidaknya seekstrem yang teramati, jika
+  H dan seluruh asumsi pengujian benar.
+   0
+  Bukan peluang bahwa H benar. Bukan peluang bahwa hasil terjadi 'karena kebetulan'. Bukan
+                          0
+  ukuran besarnya efek. p-value kecil bukan bukti otomatis adanya kecurangan; periksa kualitas data,
+  asumsi, ukuran sampel, dan pengujian berganda. p-value besar bukan bukti bahwa H benar, hanya
+                                                                                    0
+  bahwa data tidak cukup untuk menolaknya.
+
+
+                         H0 benar (undian adil)                       H0 salah (ada bias nyata)
+
+ Menolak H0              Galat tipe I (positif palsu), peluang = α    Keputusan benar; peluang = daya (1 − β)
+
+ Tidak menolak H0        Keputusan benar; peluang = 1 − α             Galat tipe II (negatif palsu), peluang = β
+            Tabel 6.1 — Dua jenis galat. Daya bergantung pada ukuran bias dan jumlah data (Bab 6.6).
+
+
+
+6.2 Chi-square goodness-of-fit
+
+                                                                                                              (6.1)
+
+
+ Oi: frekuensi teramati; Ei: frekuensi harapan di bawah H₀; r: banyak kategori. Di bawah H₀, χ² mendekati distribusi
+                                          chi-square dengan df derajat bebas.
+
+Untuk menguji frekuensi digit 0–9 pada satu posisi dengan asumsi seragam, Ei = n/10 dan df = 9.
+Uji ini menilai apakah penyimpangan data cukup besar dibanding variasi sampling yang
+diharapkan. Syarat: semua Ei ≥ 5 (aturan praktis); bila tidak, gabungkan kategori atau pakai
+p-value Monte Carlo (Bab 6.5).
+
+Penurunan singkat. Untuk satu kategori, (O−E)/√E mendekati N(0,1) menurut pendekatan
+normal binomial. Kuadrat dari r variabel normal baku yang dibatasi satu kendala (jumlah Oi = n)
+memberi distribusi chi-square dengan r−1 derajat bebas. Nilai harapan χ² di bawah H₀ sama
+dengan df, sehingga χ² jauh di atas df menandakan penyimpangan.
+
+
+
+
+                                                    Halaman 20
+ANALISIS MATEMATIS HASIL UNDIAN NUMERIK | EDISI 2.0 · 2026                                         Bukan panduan taruhan
+
+
+
+
+Contoh hitung: digit gabungan, 500 undian × 4 posisi = 2.000 digit
+ Digit d              O (teramati)             E (harapan)               O−E                 (O − E)² / E
+
+           0                   179                       200                     -21                      2,205
+
+           1                   201                       200                     +1                       0,005
+
+           2                   181                       200                     -19                      1,805
+
+           3                   191                       200                     -9                       0,405
+
+           4                   194                       200                     -6                       0,180
+
+           5                   213                       200                     +13                      0,845
+
+           6                   220                       200                     +20                      2,000
+
+           7                   209                       200                     +9                       0,405
+
+           8                   207                       200                     +7                       0,245
+
+           9                   205                       200                     +5                       0,125
+
+       Jumlah                 2.000                     2.000                     0                  χ² = 8,22
+                 Tabel 6.2 — Chi-square digit gabungan. df = 9; nilai kritis 5% = 16,92; p-value = 0,512.
+
+Karena χ² = 8,22 jauh di bawah nilai kritis 16,92 (p = 0,512), H0 tidak ditolak: variasi yang
+teramati wajar untuk data seragam. Bandingkan: digit 6 muncul 220 kali dan digit 0 hanya 179 kali.
+Selisih sebesar itu terlihat mencolok, tetapi chi-square menunjukkan bahwa ia masih dalam
+rentang acak.
+
+ df            Kritis 5%       Kritis 1%         Kritis 0,1%       Dipakai untuk
+
+      1            3,84              6,63            10,83         uji proporsi 2 kategori
+
+      2            5,99              9,21            13,82         3 kategori
+
+      3            7,81              11,34           16,27         4 kategori (mis. jenis pola)
+
+      4            9,49              13,28           18,47         5 kategori (mis. banyak digit ganjil, k = 4)
+
+      5           11,07              15,09           20,52         6 kategori (mis. kelas jumlah digit)
+
+      9           16,92              21,67           27,88         10 digit pada satu posisi
+
+      19          30,14              36,19           43,82         20 kategori
+
+      99          123,23          134,64             148,23        100 kategori (mis. pasangan digit 2D)
+
+   999           1.073,64         1.105,92          1.142,85       1.000 string (3D)
+                             Tabel 6.3 — Nilai kritis chi-square (dihitung dari fungsi kuantil).
+
+
+
+6.3 Z-score, interval kepercayaan, dan mengapa rata-rata digit
+tak bermakna
+Untuk kemunculan satu digit tertentu pada M kesempatan (p = 0,1), nilai harapannya Mp dan
+variansinya Mp(1−p). Penyimpangan dapat diukur dengan z-score, dan ketidakpastian proporsi
+dengan interval kepercayaan:
+
+
+                                                                                                                  (6.2)
+
+
+
+
+                                                                                                                  (6.3)
+
+
+
+
+                                                        Halaman 21
+ANALISIS MATEMATIS HASIL UNDIAN NUMERIK | EDISI 2.0 · 2026                                      Bukan panduan taruhan
+
+
+
+Wilson (1927) lebih andal untuk M kecil atau p̂ dekat 0/1 (Brown, Cai & DasGupta 2001). Hindari pendekatan normal
+                                           bila syaratnya tak terpenuhi.
+
+Contoh: digit 6 muncul 220 dari 2.000 digit (p̂ = 11,0%). z = (220 − 200)/√(2.000·0,09) = 1,49,
+p-value dua sisi = 0,136. Interval Wald 95%: 9,63% – 12,37%; interval Wilson 95%: 9,70% –
+12,45%. Keduanya memuat 10%. Namun digit ini dipilih karena ia yang terbanyak dari 10 digit.
+Koreksi Bonferroni untuk 10 digit mengalikan p-value dengan 10 → p = 1,00. Menguji digit yang
+paling mencolok seolah-olah ia dipilih sebelum melihat data adalah kesalahan klasik.
+
+
+Mengapa 'rata-rata digit' sering menyesatkan
+Digit 0–9 pada undian adalah label (data nominal), bukan besaran kontinu. Memberi arti pada
+rata-rata, regresi, atau korelasi Pearson antar-digit berarti menerima encoding tertentu (mengapa
+9 'lebih besar' daripada 0 dalam arti yang relevan?). Jika kita menukar nama digit (mis. 0↔5),
+rata-rata berubah tetapi proses acaknya tetap sama. Gunakan frekuensi kategori, indikator
+kejadian, atau statistik yang invarian terhadap pelabelan (chi-square, informasi bersama).
+
+
+6.4 Uji tambahan: pola, ganjil–genap, jumlah, independensi,
+runs, autokorelasi
+
+(a) Chi-square untuk jenis pola dan banyak digit ganjil
+Untuk jenis pola 4D, probabilitas teoretis (Tabel 3.3) adalah 50,4% (semua berbeda), 43,2%
+(sepasang), 2,7% (dua pasang), dan 3,7% (tiga sama atau empat sama; digabung karena harapan
+'empat sama' hanya 0,5). Untuk banyak digit ganjil, probabilitasnya 1/16, 4/16, 6/16, 4/16, 1/16.
+
+ Kategori pola                      O            E             Kategori ganjil              O             E
+
+ semua berbeda                          251          252,0     0 ganjil                         32            31,25
+
+ sepasang                               212          216,0     1 ganjil                         118           125,00
+
+ dua pasang                             11           13,5      2 ganjil                         177           187,50
+
+ tiga sama atau lebih                   26           18,5      3 ganjil                         145           125,00
+
+                                                               4 ganjil                         28            31,25
+                 Tabel 6.4 — Pola: χ² = 3,58, df = 3, p = 0,310. Ganjil: χ² = 4,54, df = 4, p = 0,338.
+
+
+(b) Chi-square untuk distribusi jumlah digit
+Distribusi jumlah digit tidak seragam (Bab 3.7), sehingga probabilitas harapan tiap kelas diambil
+dari tabel eksak. Kita kelompokkan jumlah menjadi enam kelas agar semua E ≥ 5.
+
+ Kelas jumlah                           O                      E                       (O−E)²/E
+
+                 0–9                            28                    35,75                           1,680
+
+               10–13                            80                    76,25                           0,184
+
+               14–17                            97                    121,25                          4,850
+
+               18–21                           150                    127,75                          3,875
+
+               22–25                            92                    89,15                           0,091
+
+               26–36                            53                    49,85                           0,199
+Tabel 6.5 — Jumlah digit: χ² = 10,88, df = 5, p = 0,054. Hampir 'signifikan' pada 5% sebelum koreksi (lihat Bab 6.8).
+
+
+(c) Independensi antar-undian: tabel kontingensi
+Untuk menguji apakah digit terakhir undian t bergantung pada digit terakhir undian t−1, bentuk
+tabel 10×10 pasangan (Xt−1, Xt). Di bawah independensi, Eij = (jumlah baris i)(jumlah kolom j)/n, df
+
+
+
+                                                      Halaman 22
+ANALISIS MATEMATIS HASIL UNDIAN NUMERIK | EDISI 2.0 · 2026                                  Bukan panduan taruhan
+
+
+
+= (10−1)(10−1) = 81. Hasil: χ² = 80,9, p = 0,481. (Rata-rata harapan tiap sel hanya ≈ 5, jadi
+pendekatan chi-square hanya kasar; p-value Monte Carlo lebih aman.)
+
+
+(d) Runs test (Wald–Wolfowitz)
+Runs test menilai apakah urutan dua kategori menunjukkan pengelompokan atau pergantian yang
+tidak biasa. Misalkan n dan n banyak anggota kedua kategori, R banyak 'run' (rentetan sejenis):
+                          1        0
+
+
+                                                                                                            (6.4)
+
+
+Contoh (besar ≥ 5 vs kecil < 5 pada digit terakhir): n1 = 269, n0 = 231, R = 257, μR = 249,56, σR =
+11,10, z = 0,67, p = 0,503. Tidak ada bukti pengelompokan atau pergantian berlebihan.
+
+
+(e) Autokorelasi dan uji Ljung–Box
+Autokorelasi lag h mengukur hubungan antara nilai pada waktu t dan t−h. Untuk digit nominal,
+jangan memperlakukan digit sebagai besaran kontinu tanpa alasan; encoding dapat menciptakan
+korelasi semu. Dalam praktik, autokorelasi dihitung pada indikator kejadian (mis. 'digit terakhir
+ganjil') yang terdefinisi jelas.
+
+
+
+                                                                                                            (6.5)
+
+
+
+   Batas kasar tiap rh di bawah H₀: ±1,96/√n. Statistik Ljung–Box Q menguji H lag sekaligus (Ljung & Box 1978).
+
+
+
+
+Gambar 6.1 — ACF 20 lag untuk digit terakhir pada dataset sintetis. Ljung–Box Q = 22,95, df = 20, p = 0,291. 1 dari
+  20 batang melewati batas ±1,96/√n; pada data acak murni kita memang mengharapkan sekitar 1 dari 20 lag
+                                                 melewatinya.
+
+
+
+6.5 Sampel kecil: uji eksak, Monte Carlo, dan permutasi
+Bila harapan sel < 5 atau asumsi sulit dipenuhi, gunakan p-value Monte Carlo: bangkitkan M
+dataset dari model nol, hitung statistik T(m) untuk setiap dataset, lalu p = (1 + #{T(m) ≥ Tobs}) /
+(M + 1). Penambahan 1 menjamin p tidak pernah nol dan menjaga validitas uji. Untuk uji
+independensi antar-undian, permutation test (mengacak urutan undian) tidak memerlukan
+asumsi distribusi sama sekali. Interval kepercayaan juga dapat dihitung dengan bootstrap (Efron &
+Tibshirani 1993).
+
+
+
+
+                                                   Halaman 23
+ANALISIS MATEMATIS HASIL UNDIAN NUMERIK | EDISI 2.0 · 2026                                   Bukan panduan taruhan
+
+
+
+
+6.6 Ukuran efek dan daya uji: berapa data yang cukup?
+Pertanyaan penting dalam audit bukan hanya 'apakah p < 0,05?', melainkan 'bias sebesar apa
+yang dapat kita deteksi dengan data sebanyak ini?' Daya uji chi-square ditentukan oleh
+ukuran efek Cohen (1988):
+
+
+                                                                                                            (6.6)
+
+
+p0i: peluang di bawah H₀; p1i: peluang sebenarnya jika ada bias; χ²df(λ): chi-square non-sentral dengan parameter λ.
+
+Misalkan sebuah mesin cacat sehingga digit 7 pada satu posisi keluar dengan peluang 0,13 (bukan
+0,10) dan sembilan digit lain berbagi sisanya secara merata. Maka w = 0,100. Peluang 0,12
+memberi w = 0,067 dan 0,11 memberi w = 0,033. Banyak undian yang diperlukan untuk daya 80%
+pada α = 5% (df = 9):
+
+ Peluang digit 7                          n untuk daya           Setara dengan              Daya pada n = 500
+                               w
+ sebenarnya                               80%                    (undian harian)            undian
+
+ 0,13 (naik 30%)                0,100            1.570                 ≈ 4,3 tahun                  28,1%
+
+ 0,12 (naik 20%)                0,067            3.530                 ≈ 9,7 tahun                  13,6%
+
+ 0,11 (naik 10%)                0,033           14.090                ≈ 38,6 tahun                   6,8%
+Tabel 6.6 — Data yang dibutuhkan untuk mendeteksi satu digit bias pada satu posisi (analitik, distribusi chi-square
+                                              non-sentral).
+
+
+
+
+                        Gambar 6.2 — Kurva daya uji chi-square omnibus (df = 9, α = 5%).
+
+Rumus ini diperiksa dengan simulasi: pada p = 0,13 dan n = 1.000, daya simulasi 55,4% vs teori
+56,4%; p = 0,12, n = 2.000: 49,1% vs 50,4%; p = 0,11, n = 5.000: 30,2% vs 31,3% (masing-masing
+4.000 replikasi).
+
+Untuk uji satu proporsi (satu digit, dua sisi, daya 80%), kebutuhan sampel adalah:
+
+
+                                                                                                            (6.7)
+
+
+Untuk p0 = 0,10: mendeteksi p1 = 0,105 butuh ≈ 28.628 observasi digit; 0,11 butuh ≈ 7.248; 0,12
+butuh ≈ 1.855; 0,13 butuh ≈ 843.
+
+
+
+
+                                                    Halaman 24
+ANALISIS MATEMATIS HASIL UNDIAN NUMERIK | EDISI 2.0 · 2026                                Bukan panduan taruhan
+
+
+
+
+  Dua kesimpulan penting
+  (1) Tidak signifikan ≠ tidak ada bias. Dengan ratusan undian, uji hanya mampu mendeteksi bias
+  yang sangat besar. Laporkan interval kepercayaan, bukan hanya 'lolos'.
+  (2) Sebaliknya, bias yang cukup kecil untuk lolos dari uji pada data sebanyak itu juga terlalu kecil
+  untuk dimanfaatkan secara praktis oleh siapa pun yang hanya memiliki data serupa.
+
+
+
+6.7 Perilaku p-value di bawah H
+                                                          0
+Bila H benar dan statistik kontinu, p-value berdistribusi seragam pada [0,1]. Kita periksa dengan
+      0
+20.000 dataset berisi 1.000 digit acak: p < 0,05 pada 5,10%, p < 0,01 pada 0,95%, dan p < 0,10
+pada 9,71% dataset. Artinya 5% dari data yang sepenuhnya adil akan tampak 'signifikan'
+bila diuji sekali pada α = 5%. Itu bukan kekurangan uji, melainkan definisi α.
+
+
+
+
+               Gambar 6.3 — Sebaran p-value uji chi-square pada data acak murni: rata (seragam).
+
+
+
+6.8 Pengujian berganda (multiple testing)
+Jika seorang peneliti menguji 10 digit, 4 posisi, 20 jendela, dan puluhan pola, peluang mendapatkan
+setidaknya satu p-value kecil secara kebetulan meningkat tajam. Untuk m uji independen pada α
+= 5%:
+
+                                                                                                        (6.8)
+
+
+ m uji                        1          5              10        20         50          100        200
+
+ FWER tanpa koreksi               5,0%       22,6%       40,1%     64,2%       92,3%       99,4%     100,0%
+                Tabel 6.7 — Peluang minimal satu 'temuan' palsu bila semua hipotesis nol benar.
+
+
+
+
+                                                     Halaman 25
+ANALISIS MATEMATIS HASIL UNDIAN NUMERIK | EDISI 2.0 · 2026                                    Bukan panduan taruhan
+
+
+
+
+Gambar 6.4 — Tanpa koreksi, mencoba 100 pola hampir pasti menghasilkan 'temuan'. Bonferroni menahan peluang
+                                             itu di bawah 5%.
+
+Simulasi: 3.000 'peneliti', masing-masing menjalankan 100 uji chi-square pada data acak murni.
+Rata-rata 4,93 uji per peneliti menghasilkan p < 0,05; 99,4% peneliti menemukan minimal satu
+'pola signifikan'. Dengan koreksi Bonferroni (α/m) hanya 4,9% peneliti yang masih menemukan
+sesuatu; dengan prosedur BH, 5,0%.
+
+
+Tiga koreksi yang umum dipakai
+• Bonferroni: tolak Hi bila pi ≤ α/m. Menjaga FWER ≤ α; sederhana tetapi konservatif.
+• Holm (1979): urutkan p dari kecil ke besar; tolak berurutan selama p(i) ≤ α/(m−i+1). Selalu
+     setidaknya sekuat Bonferroni.
+• Benjamini–Hochberg (1995): mengendalikan false discovery rate (proporsi temuan palsu di
+     antara temuan). Tolak semua hipotesis dengan p(i) ≤ i·q/m untuk i terbesar yang memenuhinya.
+     Cocok untuk penelitian eksploratif.
+
+                                                                                                                (6.9)
+
+
+
+
+Contoh lengkap: 10 uji pada dataset sintetis
+                                                      p           Ambang BH
+ i        Uji                                                                          p Bonferroni     p BH (adj)
+                                                      mentah      (i/m·5%)
+
+     1    Distribusi jumlah digit (6 kelas)             0,054            0,005             0,538           0,538
+
+     2    Jenis pola digit (df = 3)                     0,310            0,010             1,000           0,698
+
+     3    Banyak digit ganjil per hasil                 0,338            0,015             1,000           0,698
+
+     4    Digit posisi 3                                0,415            0,020             1,000           0,698
+
+     5    Independensi lag-1 digit terakhir             0,481            0,025             1,000           0,698
+
+     6    Runs test besar/kecil digit terakhir          0,503            0,030             1,000           0,698
+
+     7    Digit gabungan (2.000 digit)                  0,512            0,035             1,000           0,698
+
+     8    Digit posisi 4                                0,559            0,040             1,000           0,698
+
+     9    Digit posisi 2                                0,658            0,045             1,000           0,731
+
+     10   Digit posisi 1                                0,877            0,050             1,000           0,877
+          Tabel 6.8 — Sepuluh uji pada 500 undian sintetis. Tidak ada satu pun yang bertahan setelah koreksi.
+
+
+
+
+                                                     Halaman 26
+ANALISIS MATEMATIS HASIL UNDIAN NUMERIK | EDISI 2.0 · 2026                                  Bukan panduan taruhan
+
+
+
+Uji terkecil adalah Distribusi jumlah digit (6 kelas) dengan p mentah = 0,054, hanya sedikit di atas
+0,05. Setelah memperhitungkan bahwa kita menjalankan 10 uji, p yang disesuaikan (BH) = 0,538.
+Di bawah H dan 10 uji independen kita memang mengharapkan sekitar 0,5 uji dengan p < 0,05.
+             0
+Ada pula derajat kebebasan peneliti yang tersembunyi: bila kelas jumlah digit dipilih berbeda (mis.
+8 kelas, bukan 6), p-value bisa berubah. Karena itu pilihan pengelompokan harus ditetapkan
+sebelum melihat data.
+
+
+6.9 Eksploratif vs konfirmatif
+Analisis eksploratif (mencari pola) sah sebagai sumber hipotesis, tetapi tidak sebagai bukti. Praktik
+terbaik: (1) pisahkan data menjadi bagian eksplorasi dan bagian konfirmasi yang tidak disentuh
+dulu; (2) tulis hipotesis, statistik uji, α, dan koreksi di muka (pra-registrasi; Lampiran E); (3) uji
+hanya hipotesis terpilih pada data konfirmasi; (4) laporkan semua pengujian yang dijalankan,
+termasuk yang gagal. Ioannidis (2005) menunjukkan bahwa tanpa disiplin ini, sebagian besar
+temuan 'signifikan' di banyak bidang tidak bertahan pada replikasi.
+
+
+6.10 Panduan memilih uji
+ Pertanyaan audit                        Uji yang sesuai                          Syarat / catatan
+
+ Apakah digit pada satu posisi
+                                         Chi-square df = 9                        E ≥ 5, yaitu n ≥ 50
+ seragam?
+
+                                                                                  Ditetapkan sebelum melihat
+ Apakah satu digit tertentu bias?        Uji proporsi / interval Wilson
+                                                                                  data
+
+ Apakah jenis pola (kembar,
+                                         Chi-square pada Tabel 3.3                Gabungkan kelas dengan E < 5
+ pasangan) sesuai teori?
+
+ Apakah jumlah digit sesuai distribusi                                            Tetapkan pengelompokan
+                                         Chi-square dengan probabilitas eksak
+ eksak?                                                                           kelas sebelumnya
+
+ Apakah ada ketergantungan               Chi-square independensi, runs test,      Pada indikator kejadian, bukan
+ antar-undian?                           ACF/Ljung–Box, permutation test          digit mentah
+
+ Apakah banyak uji dijalankan?           Bonferroni / Holm / BH                   Wajib; laporkan m
+
+ Apakah sampel cukup untuk                                                        Laporkan efek minimum
+                                         Analisis daya (Bab 6.6)
+ mendeteksi bias?                                                                 terdeteksi
+
+ Apakah sampel kecil atau sel jarang?    Monte Carlo / uji eksak                  p = (1 + #)/(M + 1)
+                              Tabel 6.9 — Pemetaan pertanyaan audit ke uji statistik.
+
+
+
+
+                                                   Halaman 27
+ANALISIS MATEMATIS HASIL UNDIAN NUMERIK | EDISI 2.0 · 2026                                    Bukan panduan taruhan
+
+
+
+
+7. RNG, PRNG, dan pengujian keacakan
+
+7.1 Tiga jenis mekanisme undian
+                                                   Sumber
+ Mekanisme              Contoh                                                 Risiko khas
+                                                   ketidakpastian
+
+                        Bola bernomor, tabung      Dinamika fisik,             Bias mekanis, keausan, perbedaan
+ Mesin fisik
+                        acak                       pencampuran                 bobot, prosedur
+
+                                                                               Seed lemah, modulo bias, PRNG
+ RNG perangkat lunak    Program di server          TRNG / PRNG + seed
+                                                                               non-kriptografis, state bocor
+
+                        Angka diambil dari                                     Dapat dipengaruhi pihak lain;
+ Hasil turunan dari                                Kualitas sumber dan
+                        data publik yang                                       distribusi hasil turunan belum tentu
+ sumber eksternal                                  aturan penurunan
+                        berubah                                                seragam
+    Tabel 7.1 — Mekanisme undian dan risiko khasnya. Model nol dalam audit harus mewakili mekanisme yang
+                                                sebenarnya.
+
+
+
+7.2 TRNG dan PRNG
+TRNG memanfaatkan sumber entropi fisik (derau elektronik, peluruhan radioaktif, jitter osilator).
+PRNG menghasilkan urutan deterministik dari algoritma dan seed, meskipun outputnya tampak
+acak. Sistem yang menggunakan PRNG dapat dirancang untuk kebutuhan simulasi atau keamanan;
+kualitasnya bergantung pada desain, seed, implementasi, dan pengelolaan state.
+
+Contoh mini: generator kongruensial linear (LCG) berbentuk x                   = (a·x + c) mod m. Dengan a =
+                                                                         n+1          n
+5, c = 3, m = 16, seed 7, urutannya adalah 7, 6, 1, 8, 11, 10, 5, 12, 15, 14, 9, 0, 3, 2, 13, 4, 7.
+Setelah 16 langkah urutan persis berulang (periode penuh = 16). Bila x diubah menjadi digit
+dengan x mod 10, digit 0–5 muncul dua kali per siklus dan digit 6–9 hanya sekali: bias yang lahir
+dari pemetaan, bukan dari LCG-nya. Generator sungguhan memakai m sangat besar, tetapi dua
+pelajaran tetap berlaku: (1) PRNG berulang, (2) pemetaan ke digit harus dirancang cermat.
+
+ Keluarga      Contoh                        Periode / state             Catatan keamanan
+
+                                                                         Cepat, tetapi struktur lattice dan
+ LCG           x ← (a·x + c) mod m           ≤m                          mudah dipulihkan; tidak untuk nilai
+                                                                         bernilai uang
+
+                                                                         Statistik sangat baik, tetapi state dapat
+ Mersenne      MT19937 (Matsumoto &          periode 219937−1; state
+                                                                         dipulihkan dari 624 keluaran
+ Twister       Nishimura 1998)               624 kata 32-bit
+                                                                         berurutan; bukan kriptografis
+
+ Xorshift /                                                              Cepat dan lolos banyak uji; umumnya
+               xoshiro256**, PCG64           state 128–256 bit
+ PCG                                                                     non-kriptografis
+
+               ChaCha20,                                                 Dirancang tahan prediksi; lihat NIST SP
+ CSPRNG        AES-CTR_DRBG,                 state ≥ 256 bit entropi     800-90A; seed harus dari entropi
+               HMAC_DRBG                                                 OS/TRNG
+                                 Tabel 7.2 — Keluarga generator bilangan acak.
+
+
+  Seed adalah titik terlemah
+  Seed yang berasal dari jam (detik) hanya memiliki 86.400 kemungkinan per hari, sehingga seluruh
+  urutan dapat dienumerasi. Generator berkualitas dengan seed lemah tetap lemah. Pada audit sistem
+  digital, periksa asal seed, cara pengelolaan state, dan apakah ada log yang tidak dapat diubah.
+  Eksploitasi kelemahan semacam ini untuk mengakali penyelenggara berada di luar cakupan buku ini
+  dan dapat melanggar hukum.
+
+
+
+
+                                                    Halaman 28
+ANALISIS MATEMATIS HASIL UNDIAN NUMERIK | EDISI 2.0 · 2026                              Bukan panduan taruhan
+
+
+
+
+7.3 Apa yang bisa dan tidak bisa dibuktikan oleh uji keacakan
+Tes statistik dapat menemukan beberapa penyimpangan dari model acak. Namun, lolos tes tidak
+membuktikan bahwa generator benar-benar acak atau aman. NIST SP 800-22 secara eksplisit
+memperingatkan bahwa tidak ada kumpulan tes statistik yang dapat secara mutlak mensertifikasi
+generator; NIST juga mengumumkan rencana revisi publikasi tersebut pada 2022 dan
+mengklarifikasi tujuan penggunaannya. Contoh ekstrem: digit-digit π tampak lolos banyak uji
+keacakan, padahal sepenuhnya deterministik.
+
+• Frequency / monobit: keseimbangan simbol atau bit.
+• Runs: pola rentetan simbol.
+• Serial: frekuensi blok/pasangan.
+• Approximate entropy: kompleksitas pola berulang.
+• Discrete Fourier transform: komponen periodik tertentu.
+• Audit mekanisme: pemeriksaan proses, perangkat, seed, log, dan kontrol operasional.
+Perangkat uji yang banyak dipakai: NIST SP 800-22 (15 uji, ditujukan untuk bitstream pada konteks
+kriptografi), batere Diehard/Dieharder, dan TestU01 (SmallCrush, Crush, BigCrush; L'Ecuyer &
+Simard 2007). Penting: data hasil undian numerik bukan otomatis bitstream yang memenuhi
+asumsi uji-uji itu. Pilih model dan tes yang sesuai dengan mekanisme.
+
+
+Cara NIST menafsirkan hasil: dua tingkat
+NIST SP 800-22 menguji banyak urutan (m urutan) dengan α = 0,01. (a) Proporsi lolos harus
+berada dalam rentang p̂ ± 3√(p̂(1−p̂)/m) dengan p̂ = 1−α. Contoh m = 1.000: 0,99 ± 0,0094, yaitu
+0,9806–0,9994. (b) p-value dari semua urutan harus seragam (diuji dengan chi-square pada 10
+kelas). Satu urutan yang gagal tidak berarti generator cacat: pada α = 1%, sekitar 1% urutan acak
+sempurna akan gagal. Ini lagi-lagi masalah pengujian berganda.
+
+
+7.4 Modulo bias: cacat halus saat mengubah bilangan acak
+menjadi digit
+Banyak implementasi mengubah bilangan acak menjadi digit dengan operasi sisa: digit = r mod 10.
+Bila rentang r tidak habis dibagi 10, beberapa digit sedikit lebih mungkin. Contoh paling ekstrem
+adalah byte (0–255):
+
+                                      Sisa
+ Sumber
+                  Rentang             (rentang     Peluang digit 0–5      Peluang digit 6–9     Bias relatif
+ bilangan acak
+                                      mod 10)
+
+ 1 byte (8 bit)          256               6        26/256 = 10,156%       25/256 = 9,766%         ≈ 4%
+
+                                                      6.554/65.536 =        6.553/65.536 =
+ 16 bit                 65.536             6                                                     ≈ 0,015%
+                                                         10,0006%              9,9991%
+
+                                                                                                  ≈ 2,3 ×
+ 32 bit             4.294.967.296          6         429.496.730 / 232     429.496.729 / 232
+                                                                                                  10−7%
+                        Tabel 7.3 — Besarnya modulo bias menurut lebar bilangan acak.
+
+Bias pada byte (≈ 4% relatif) terdeteksi dengan data sekitar ribuan digit, sedangkan bias pada 32
+bit (≈ 10−9) tidak terdeteksi oleh uji statistik apa pun yang realistis dan praktis tidak berarti.
+Perbaikan standar adalah rejection sampling: buang nilai ≥ 250 (kelipatan 10 terbesar ≤ 256),
+pakai sisanya, dan ulangi bila terbuang. Kerugiannya hanya 6/256 ≈ 2,3% bilangan.
+
+
+
+
+                                                 Halaman 29
+ANALISIS MATEMATIS HASIL UNDIAN NUMERIK | EDISI 2.0 · 2026                                 Bukan panduan taruhan
+
+
+
+
+7.5 Bias mekanis pada mesin fisik
+Mesin fisik jarang sempurna. Perbedaan bobot atau diameter bola, keausan, muatan statis, urutan
+pencampuran, dan cara bola dikeluarkan dapat memberi bias kecil namun konsisten. Contoh yang
+terdokumentasi baik adalah lemparan koin: Diaconis, Holmes & Montgomery (2007) menunjukkan
+bahwa koin yang dilempar biasa cenderung mendarat pada sisi awal sekitar 51% dari waktu. Bias
+itu nyata, tetapi hanya dapat dideteksi dengan puluhan ribu lemparan (lihat Bab 6.6) dan amat
+kecil untuk dimanfaatkan.
+
+
+7.6 Daftar periksa audit mekanisme
+ Aspek          Pertanyaan audit                                        Bukti yang diminta
+
+                Apakah bola/tabung diperiksa (bobot, ukuran)
+ Fisik                                                                  Berita acara, log pemeriksaan, rekaman
+                sebelum setiap sesi? Siapa yang mengawasi?
+
+                Apakah semua bola dicampur dengan prosedur
+ Fisik                                                                  Prosedur tertulis, riwayat perangkat
+                baku? Adakah penggantian peralatan?
+
+                Apa algoritma, sumber seed, dan cara pengelolaan        Dokumentasi teknis, sertifikasi
+ Digital
+                state?                                                  laboratorium independen
+
+                Apakah keluaran dipetakan ke digit tanpa modulo         Tinjauan kode, uji frekuensi pada
+ Digital
+                bias?                                                   keluaran mentah
+
+                Apakah ada log yang tak dapat diubah (append-only,
+ Digital                                                                Log, audit akses
+                hash berantai) dan kontrol akses?
+
+                Apakah riwayat hasil lengkap, terverifikasi, dan        Data mentah bertanggal dan bersumber
+ Data
+                konsisten dengan aturan?                                (Lampiran B)
+
+                Apakah uji frekuensi/independensi dilakukan dengan
+ Statistik                                                              Laporan audit (Lampiran E)
+                koreksi pengujian berganda?
+
+                                                                        Mis. komitmen kriptografis
+                Adakah cara bagi pihak ketiga memverifikasi tanpa
+ Transparansi                                                           (commit–reveal) atau beacon keacakan
+                memercayai operator?
+                                                                        publik
+                             Tabel 7.4 — Aspek audit mekanisme di luar uji statistik.
+
+
+
+
+                                                   Halaman 30
+ANALISIS MATEMATIS HASIL UNDIAN NUMERIK | EDISI 2.0 · 2026                                 Bukan panduan taruhan
+
+
+
+
+8. Deret waktu, Markov, Bayesian, dan
+machine learning
+Bab ini menjawab pertanyaan: 'bagaimana kalau pakai metode yang lebih canggih?' Jawaban
+singkatnya: metode yang lebih canggih menambah kapasitas untuk menyesuaikan diri pada derau,
+tetapi tidak menambah informasi yang tidak ada. Kita lihat alasannya, dengan angka.
+
+
+8.1 Rata-rata bergerak dan ilusi siklus
+
+                                                                                                          (8.1)
+
+
+
+Moving average menghaluskan nilai numerik dari waktu ke waktu. Untuk hasil undian berupa digit
+nominal, rata-rata angka mentah sering tidak bermakna. Terapkan pada frekuensi atau indikator
+yang telah didefinisikan. Ada jebakan lain: bila kita menghaluskan data acak independen dengan
+jendela w, deret hasilnya mempunyai autokorelasi lag h sebesar (w−h)/w untuk h < w, jadi untuk w
+= 10 autokorelasi lag-1 sudah 0,9. Gelombang yang tampak 'naik-turun' pada grafik adalah akibat
+penghalusan itu sendiri, bukan sifat data (efek Slutsky–Yule; Slutsky 1937).
+
+
+8.2 Entropi dan informasi bersama
+
+                                                                                                          (8.2)
+
+
+Entropi mengukur ketidakpastian. Untuk digit seragam H = log₂10 = 3,3219 bit; untuk 4D H = 13,2877 bit. I(X;Y) = 0
+                 bila dan hanya bila X dan Y independen (Shannon 1948; Cover & Thomas 2006).
+
+Informasi bersama antar-undian yang benar-benar nol di populasi akan tetap tampak positif jika
+dihitung dari sampel: bias plug-in kira-kira (r−1)(c−1)/(2n ln 2) bit. Untuk tabel 10×10 dari 499
+pasangan, bias itu 0,117 bit. Siapa pun yang melaporkan 'ada informasi 0,12 bit antar-undian'
+tanpa membandingkannya dengan bias ini sedang melaporkan derau.
+
+
+8.3 Rantai Markov
+                                                                                                          (8.3)
+
+
+Rantai Markov memodelkan peluang transisi antar-keadaan; penaksir kemungkinan maksimumnya
+adalah proporsi transisi teramati. Bila undian independen dan seragam, semua baris matriks
+transisi sama (setiap Pij = 0,1) dan transisi masa lalu tidak memberi informasi tambahan tentang
+hasil berikutnya. Model harus dibandingkan dengan baseline independen. Hitung beban
+parameternya: untuk digit tunggal, rantai orde-1 memiliki 10×9 = 90 parameter bebas; pada
+tingkat string 4D, 10.000 × 9.999 ≈ 108 parameter. Dengan beberapa ribu transisi, yang tersisa
+hanyalah derau yang dihafal. Uji yang benar untuk pertanyaan 'apakah transisi berbeda dari
+independen?' adalah uji independensi pada Bab 6.4(c).
+
+
+8.4 Pembaruan Bayesian
+                                                                                                          (8.4)
+
+
+
+
+                                                   Halaman 31
+ANALISIS MATEMATIS HASIL UNDIAN NUMERIK | EDISI 2.0 · 2026                                 Bukan panduan taruhan
+
+
+
+Bayesian berguna untuk menaksir parameter yang tidak diketahui, misalnya peluang digit yang
+mungkin sedikit berbeda karena bias mekanis. Gunakan prior yang transparan, model likelihood
+yang sesuai, dan interval kredibel. Bayesian tidak mengubah proses independen menjadi
+dapat diprediksi. Untuk digit, pasangan konjugat yang alami adalah Dirichlet–Multinomial:
+
+
+                                                                                                          (8.5)
+
+
+Contoh (dataset sintetis): dengan prior seragam Dir(1,…,1), peluang digit 6 pada posterior
+berdistribusi Beta(221, 1781) dengan rata-rata 11,04% dan interval kredibel 95% 9,70% – 12,45%;
+angka 10% berada di dalamnya. Prediksi untuk digit berikutnya, (1 + 220)/(10 + 2.000) = 11,00%,
+hanyalah penyusutan kecil dari frekuensi, bukan 'keunggulan' yang bisa dipakai.
+
+Bayesian juga dapat mendukung hipotesis nol, sesuatu yang tidak dapat dilakukan p-value. Faktor
+Bayes untuk 'digit adil' (θ = 0,1 persis) terhadap 'digit bias dengan prior Dir(1,…,1)' adalah BF01 ≈
+           8
+8,3 × 10 : data jauh lebih mungkin di bawah model adil. Angka sebesar ini sebagian besar
+mencerminkan prior yang sangat lebar (model alternatif menyebar peluang ke seluruh simpleks,
+termasuk banyak konfigurasi yang jelas tidak cocok dengan data) sehingga periksa sensitivitas
+terhadap prior; arah kesimpulannya, yaitu tidak ada alasan menolak undian adil, tidak berubah.
+
+
+8.5 Machine learning dan ruang keluaran yang terlalu besar
+Random Forest, gradient boosting, neural network, LSTM, dan model lain dapat dipakai sebagai
+eksperimen. Tetapi ruang keluaran 4D memiliki 10.000 kategori; data historis biasanya terlalu
+sedikit untuk mempelajari tiap kategori secara andal: 500 undian berarti rata-rata 0,05 observasi
+per kategori. Pada praktiknya, model itu belajar dari derau.
+
+
+Mengapa model terbaik pun tidak dapat mengalahkan tebakan seragam
+Ada batas teoretis sederhana. Jika hasil undian berikutnya independen dari seluruh masa lalu dan
+seragam, maka untuk sembarang distribusi prediksi q (dibangun dari data apa pun), nilai harapan
+log loss memenuhi:
+
+                                                                                                          (8.6)
+
+ Ketaksamaan Gibbs: kesamaan hanya bila q = p = seragam. Model apa pun yang menyimpang dari seragam rugi
+                                              dalam rata-rata.
+
+Ketika model memakai frekuensi dari jendela W data, penyimpangan acaknya menimbulkan
+'ongkos belajar' sekitar (K−1)/(2W ln 2) bit per prediksi, dengan K = 10 digit. Kita periksa dengan
+simulasi: 30.000 undian 4D acak, model memprediksi tiap digit dengan (frekuensi jendela +
+0,5)/(W + 5), dan dinilai log loss pada data berikutnya.
+
+               Log loss model           Baseline                Kelebihan           Kelebihan teori
+ Jendela W
+               (bit/digit)              seragam                 teramati            (K−1)/(2W ln 2)
+
+     50                3,4507                  3,3219               +0,1288                   +0,1298
+
+     200               3,3544                  3,3219               +0,0325                   +0,0325
+
+    1000               3,3281                  3,3219               +0,0062                   +0,0065
+ Tabel 8.1 — Model frekuensi 'belajar' dari derau dan justru kalah dari tebakan seragam; selisihnya cocok dengan
+                                                       teori.
+
+
+Walk-forward pada data acak: lima 'strategi'
+Kita bangkitkan 150.000 undian 3D acak murni (N = 1.000) dan menguji lima aturan yang
+mengeluarkan 10 string sebagai tebakan sebelum setiap undian (kemudian 148.000 undian
+
+
+
+                                                   Halaman 32
+ANALISIS MATEMATIS HASIL UNDIAN NUMERIK | EDISI 2.0 · 2026                                     Bukan panduan taruhan
+
+
+
+dinilai): 'overdue' (10 string yang paling lama absen), 'hot' (10 tersering dalam 1.000 undian
+terakhir), 'cold' (10 tersedikit), 'favorit' (10 string tetap), dan 'acak'. Baseline: 10/1.000 = 1%; dari
+148.000 uji diharapkan 1.480 ± 38 hit.
+
+                                                                        Harapan                        p (dua
+ Strategi                                     Hit         Hit rate                         z
+                                                                        baseline                       sisi)
+
+ Overdue (10 terlama tak muncul)                1.473       0,995%            1.480            -0,18       0,85
+
+ Hot (10 tersering, jendela 1.000)              1.496       1,011%            1.480            0,42        0,68
+
+ Cold (10 tersedikit, jendela 1.000)            1.481       1,001%            1.480            0,03        0,98
+
+ Angka favorit tetap (10 string)                1.427       0,964%            1.480            -1,38       0,17
+
+ Tebakan acak (10 string)                       1.465       0,990%            1.480            -0,39       0,70
+       Tabel 8.2 — Lima 'strategi' pada data acak murni (seed 20261220). Tidak satu pun berbeda dari baseline.
+
+
+
+
+                     Gambar 8.1 — Estimasi hit rate dan 95% CI. Semua mencakup baseline 1%.
+
+Hasil ini wajib dipahami dengan benar: bukan 'strategi kami kebetulan gagal', melainkan tidak
+ada informasi yang dapat dieksploitasi pada data jenis ini, sehingga setiap aturan setara
+dengan menebak. Perhatikan juga bahwa 'favorit' dan 'acak' memberi hit rate yang berbeda tipis
+dari 1% murni karena kebetulan.
+
+
+Kapasitas model dan hafalan
+Model berkapasitas besar dapat menghafal data latih (akurasi latih 100%) dan tetap memberi
+akurasi uji setara tebakan. Itu sebabnya 'akurasi pada data latih' hanyalah ukuran kecocokan.
+Hanya akurasi pada data yang tidak pernah dilihat saat pelatihan dan lebih baru dalam
+waktu yang bermakna (Bab 10).
+
+
+8.6 Kapan prediksi mungkin? Cacat mekanisme, bukan pola
+riwayat
+Satu-satunya situasi di mana hasil undian menjadi dapat diprediksi adalah ketika mekanismenya
+cacat: generator lemah dengan state kecil, seed dapat ditebak, bola dengan bobot berbeda, atau
+sumber turunan yang dapat dipengaruhi. Itu bukan 'pola angka' yang dapat dipelajari dari riwayat
+hasil pada generator yang baik, melainkan temuan teknis (kriptanalisis, audit fisik) yang menjadi
+urusan penyelenggara dan auditor. Buku ini tidak membahas cara mengeksploitasi cacat semacam
+itu.
+
+
+
+
+                                                    Halaman 33
+ANALISIS MATEMATIS HASIL UNDIAN NUMERIK | EDISI 2.0 · 2026                                  Bukan panduan taruhan
+
+
+
+
+9. Simulasi Monte Carlo dan rancangan
+eksperimen
+Monte Carlo menghasilkan banyak data sintetis dari model probabilitas yang ditentukan. Simulasi
+dapat menjawab pertanyaan seperti: seberapa sering digit tertentu tampak hot dalam 100 undian
+acak? Seberapa besar variasi frekuensi yang wajar? Seberapa sering pola kembar muncul?
+
+
+                                                                                                          (9.1)
+
+
+
+Bandingkan statistik observasi dengan distribusi statistik simulasi. Jika 5% hasil simulasi berada di
+atas statistik observasi, hasil observasi berada di ekor atas distribusi nol pada taraf sekitar 5%
+(dengan catatan prosedur simulasi dan hipotesis telah ditetapkan dengan benar).
+
+
+9.1 Berapa replikasi yang diperlukan
+Estimasi peluang p dari M replikasi memiliki galat baku √(p(1−p)/M). Untuk mengestimasi p ≈ 0,05
+dengan ketelitian ±0,001 (95%), perlu M ≥ p(1−p)(1,96/0,001)² ≈ 182.476 replikasi. Untuk
+peristiwa langka (p ≈ 10−4) diperlukan jutaan replikasi atau teknik pengurangan variansi.
+
+
+9.2 Ringkasan seluruh simulasi dalam buku ini
+ Simulasi                         Ukuran                         Hasil kunci                              Bab
+
+ Digit terpanas pada riwayat      100.000 riwayat × 100          rata-rata digit terpanas 50,0 (harapan
+                                                                                                           4.3
+ acak                             undian 4D                      40)
+
+                                                                 peluang bersyarat gap ≈ 1,00% pada
+ 'Overdue' pada p = 1%            10.000.000 undian                                                        4.4
+                                                                 semua ambang
+
+                                  20.000 dataset × 1.000
+ Distribusi p-value di bawah H₀                                  p < 0,05 pada 5,10%                       6.7
+                                  digit
+
+                                                                 99,4% menemukan 'pola' tanpa
+ Pengujian berganda               3.000 peneliti × 100 uji                                                 6.8
+                                                                 koreksi
+
+                                                                 simulasi ≈ teori (selisih < 1,5 poin
+ Konfirmasi rumus daya uji        3 skenario × 4.000 replikasi                                             6.6
+                                                                 persen)
+
+ Walk-forward 5 'strategi'        150.000 undian 3D              semua ≈ baseline 1%                       8.5
+
+                                  30.000 undian 4D × 3
+ Log loss model frekuensi                                        model kalah dari seragam sesuai teori     8.5
+                                  jendela
+
+ Dataset sintetis contoh          500 undian 4D                  0 dari 10 uji bertahan koreksi           6, 11
+
+ Strategi 'gandakan taruhan'      20.000 pemain simulasi         16,6% bangkrut; rata-rata -14,1          10.6
+     Tabel 9.1 — Seluruh simulasi, ukuran, dan hasil kunci. Semua memakai seed 20261220 (NumPy PCG64).
+
+
+
+9.3 Rancangan eksperimen yang disarankan
+• Tetapkan aturan permainan dan definisi keluaran sebelum mengumpulkan data.
+• Simpan hasil sebagai string; jangan hilangkan nol di depan.
+• Catat tanggal, waktu, sumber, jenis undian, dan perubahan aturan.
+• Pisahkan data eksplorasi dan data konfirmasi.
+• Tentukan hipotesis, statistik uji, taraf signifikansi, dan koreksi multiple testing.
+
+
+
+
+                                                   Halaman 34
+ANALISIS MATEMATIS HASIL UNDIAN NUMERIK | EDISI 2.0 · 2026                                Bukan panduan taruhan
+
+
+
+• Bandingkan dengan model nol yang benar-benar merepresentasikan mekanisme.
+• Replikasi pada periode dan sumber data independen.
+• Catat seed, versi pustaka, dan hash (mis. SHA-256) berkas data agar analisis dapat
+   direproduksi.
+
+
+
+10. Evaluasi prediksi yang benar
+Prediksi hanya layak disebut memiliki nilai jika mengungguli baseline pada data yang belum
+pernah dilihat, dengan evaluasi yang sesuai aturan. Akurasi yang dihitung pada data pelatihan
+adalah ukuran kecocokan, bukan bukti kemampuan prediksi.
+
+ Komponen           Pertanyaan audit                                       Bukti yang diminta
+
+                    Apakah model dibandingkan dengan tebakan               Hit rate/log loss baseline di tabel
+ Baseline
+                    seragam atau baseline sederhana?                       yang sama
+
+ Pemisahan data     Apakah test set berada setelah periode training?       Tanggal batas latih/uji
+
+                    Apakah fitur menggunakan informasi setelah waktu
+ Kebocoran data                                                            Daftar fitur dan cap waktunya
+                    prediksi?
+
+                    Apakah metrik sesuai dengan ruang keluaran dan
+ Metrik                                                                    Definisi target dan denominator
+                    aturan hadiah?
+
+                    Apakah interval kepercayaan atau variasi performa
+ Ketidakpastian                                                            CI atau bootstrap
+                    dilaporkan?
+
+                    Apakah hasil bertahan pada periode atau dataset
+ Replikasi                                                                 Hasil pada ≥ 2 periode/sumber
+                    lain?
+
+                    Apakah analisis menghindari klaim keuntungan           Perhitungan nilai harapan memuat
+ Biaya dan risiko
+                    tanpa perhitungan ekspektasi?                          biaya
+
+                    Apakah model dipilih dengan melihat test set           Pemisahan validasi/uji; jumlah
+ Pemilihan model
+                    berulang kali?                                         model yang dicoba
+                            Tabel 10.1 — Komponen evaluasi dan pertanyaan audit.
+
+
+
+10.1 Walk-forward validation
+Pada data berurutan waktu, evaluasi harus meniru kenyataan: latih pada masa lalu, uji pada
+periode berikutnya. Jangan melakukan random train–test split bila itu menyebabkan kebocoran
+masa depan (Bergmeir & Benítez 2012).
+
+
+
+
+   Gambar 10.1 — Walk-forward (atas) vs random split (bawah, salah). Jendela latih bergeser maju; hanya data
+                                  setelahnya yang dipakai untuk menguji.
+
+1. Tentukan titik awal prediksi t0 dan ukuran jendela latih.
+
+
+                                                 Halaman 35
+ANALISIS MATEMATIS HASIL UNDIAN NUMERIK | EDISI 2.0 · 2026                        Bukan panduan taruhan
+
+
+
+2. Pada setiap titik, hanya gunakan data hingga waktu itu untuk membentuk prediksi.
+3. Catat prediksi sebelum hasil diketahui (idealnya dengan cap waktu tak dapat diubah).
+4. Hitung metrik atas seluruh prediksi uji; laporkan jumlah prediksi, baseline, dan interval
+   kepercayaan.
+5. Jika model dipilih/diset ulang, lakukan di dalam jendela latih (nested validation); jangan
+   menyentuh data uji akhir berulang kali.
+
+
+10.2 Metrik yang sesuai
+• Top-1 accuracy: proporsi prediksi tunggal yang tepat. Baseline seragam: 1/N (0,01% untuk
+   4D).
+• Top-k hit rate: proporsi kejadian hasil berada dalam k string yang ditebak. Baseline: k/N.
+   Mengubah k mengubah biaya, sehingga harus dilaporkan bersama k.
+• Log loss: −(1/n)Σ log q(xt); mengevaluasi seluruh distribusi prediksi. Baseline seragam: log₂N.
+• Brier score multi-kelas: (1/n)ΣΣ(qc − yc)². Baseline seragam untuk K kelas: (K−1)/K = 0,9 bila K
+   = 10 (Brier 1950).
+• Kalibrasi: apakah peluang yang diklaim cocok dengan frekuensi nyata (reliability diagram).
+Log loss dan Brier adalah strictly proper scoring rules: nilai harapannya hanya terbaik bila prediktor
+melaporkan peluang yang sebenarnya (Gneiting & Raftery 2007). Akurasi top-1 tidak memiliki sifat
+itu.
+
+
+10.3 Seberapa besar uji yang dibutuhkan?
+Misalkan sebuah model top-10 pada 4D mengklaim hit rate 0,2% (dua kali baseline 0,1%). Untuk
+membedakannya dari baseline dengan daya 80% pada α = 5% diperlukan sekitar 9.910 prediksi
+uji, yaitu ≈ 27,1 tahun pada undian harian. Klaim 'model kami bekerja' dengan puluhan atau
+ratusan prediksi uji tidak mungkin dibuktikan secara statistik.
+
+
+10.4 Mengapa akurasi 73% bisa menyesatkan
+Angka akurasi harus dibaca bersama definisi target. Model yang menebak apakah digit tertentu
+muncul di posisi mana pun dapat mempunyai akurasi berbeda dari model yang menebak seluruh
+string 4D secara tepat. Top-k hit rate juga tidak sama dengan peluang satu kombinasi tepat. Setiap
+klaim harus menjelaskan denominator, baseline, jumlah percobaan, dan protokol evaluasi. Empat
+sumber ilusi yang umum:
+
+1. Sampel kecil + banyak model. 22 benar dari 30 (73%) pada tebakan ganjil/genap memiliki p
+   = 0,0081 (satu sisi). Namun bila seseorang mencoba 100 model acak, peluang minimal satu
+   model mencapai ≥ 22/30 adalah 1 − (1 − 0,0081)100 = 55,5%. 'Model terbaik' dari seratus
+   kandidat selalu tampak bagus.
+2. Target yang longgar. 'Digit 7 muncul di mana pun pada hasil 4D' berpeluang 34,39% tanpa
+   melakukan apa pun. Akurasi 34% di sini adalah baseline, bukan keunggulan.
+3. Cakupan yang mahal. Menebak 1.000 string dari 10.000 menghasilkan hit rate 10%, tetapi
+   itu hanya k/N dan biaya 1.000 taruhan.
+4. Evaluasi dalam sampel. Aturan yang disetel pada 30 undian lama dapat mencocokkan
+   seluruhnya (akurasi 100%) dan tetap setara tebakan pada undian ke-31.
+
+
+
+
+                                                 Halaman 36
+ANALISIS MATEMATIS HASIL UNDIAN NUMERIK | EDISI 2.0 · 2026                              Bukan panduan taruhan
+
+
+
+
+10.5 Nilai harapan dan titik impas
+Nilai harapan satu taruhan dengan stake 1, peluang menang p, dan pembayaran bersih b (di luar
+stake yang dikembalikan) adalah EV = p·b − (1−p). Taruhan adil bila b = (1−p)/p (Tabel 2.1). Titik
+impas peluang adalah p* = 1/(1+b).
+
+                                                                                                       (10.1)
+
+
+
+  Angka berikut hipotetis
+  Pembayaran 70:1, 500:1, dan 3.000:1 di bawah dipilih semata untuk ilustrasi dan bukan data
+  penyelenggara mana pun. Jika penyelenggara membayar kurang dari odds adil (Tabel 2.1), selalu
+  ada margin untuk penyelenggara; besar sebenarnya harus diperiksa pada aturan masing-masing.
+
+
+                        Odds adil    b             EV per 1       Margin peny                    p* ÷
+ Format     p                                                                      p* impas
+                        (b)          hipotetis     stake          elenggara                      baseline
+
+    2D          1,00%       99           70          -0,2900          29,0%          1,408%         1,41×
+
+    3D       0,100%        999           500         -0,4990          49,9%          0,200%         2,00×
+
+    4D       0,010%        9.999        3.000        -0,6999          70,0%          0,033%         3,33×
+Tabel 10.2 — Ilustrasi nilai harapan dengan pembayaran hipotetis. Agar impas, sebuah 'model' harus mengalahkan
+                 baseline dengan faktor di kolom terakhir, sebelum memperhitungkan biaya lain.
+
+Tabel ini menjawab dua hal. Pertama, bila pembayaran lebih kecil daripada odds adil, setiap
+taruhan memiliki nilai harapan negatif bagi pemain, berapa pun 'metode' yang dipakai untuk
+memilih angka. Kedua, untuk sekadar impas, sebuah model prediktif harus melampaui baseline
+sebanyak 1,4 (2D), 2,0 (3D), dan 3,3 (4D) kali lipat pada skenario ini, sedangkan bagian 8.5
+menunjukkan bahwa tidak ada aturan yang melampaui baseline sama sekali.
+
+
+10.6 Risiko: variansi tinggi dan 'strategi taruhan'
+Bayangkan 500 taruhan 2D hipotetis (stake 1, pembayaran 70:1). Rata-rata kemenangan hanya 5,
+saldo rata-rata -145 (rugi 29% dari total taruhan 500). Peluang akhir untung hanya 13,2% (butuh ≥
+8 kemenangan); peluang tidak menang sama sekali dalam 500 taruhan 0,66%. Variansi yang tinggi
+membuat sebagian orang menang besar dan bercerita, sementara mayoritas rugi.
+
+'Gandakan taruhan setelah kalah' (martingale) sering dianggap cara mengakali. Kita
+simulasikan permainan peluang 48,6% (pembayaran sama dengan stake), modal 1.000, stake awal
+10, berhenti bila untung 100 atau modal tak cukup. Dari 20.000 pemain simulasi, 83,4% mencapai
++100 (kemenangan kecil yang sering), tetapi 16,6% bangkrut dengan rata-rata kerugian 588
+(maksimum 630). Rata-rata akhir tetap negatif: -14,1 per pemain. Strategi taruhan tidak mengubah
+nilai harapan; ia hanya mengubah bentuk distribusi menjadi banyak kemenangan kecil dan sedikit
+kerugian sangat besar.
+
+
+
+
+                                                 Halaman 37
+ANALISIS MATEMATIS HASIL UNDIAN NUMERIK | EDISI 2.0 · 2026                                 Bukan panduan taruhan
+
+
+
+
+Gambar 10.2 — Kiri: distribusi jumlah kemenangan dari 500 taruhan 2D hipotetis (merah = akhir rugi). Kanan: hasil
+                             strategi gandakan taruhan pada 20.000 pemain simulasi.
+
+
+
+
+                                                  Halaman 38
+ANALISIS MATEMATIS HASIL UNDIAN NUMERIK | EDISI 2.0 · 2026                                        Bukan panduan taruhan
+
+
+
+
+11. Contoh analisis 2D, 3D, dan 4D
+Contoh berikut bersifat ilustratif dan menggunakan model seragam dengan digit berulang
+diperbolehkan serta urutan penting. Ini bukan data keluaran nyata.
+
+
+11.1 Perbandingan tiga format
+ Analisis                                                   2D                  3D                    4D
+
+ Jumlah string                                                     100                 1.000               10.000
+
+ Peluang satu string                                              1/100               1/1.000              1/10.000
+
+ Frekuensi harapan per digit pada satu posisi dari n
+                                                                   n/10                n/10                 n/10
+ hasil
+
+ Frekuensi harapan digit per semua posisi                         2n/10                3n/10                4n/10
+
+ Peluang semua digit berbeda                                       90%                 72%                  50,4%
+
+ Peluang seluruh digit sama                                        10%                  1%                  0,1%
+
+ Peluang satu string tertentu 'semua sama' (mis. 7777)             1%                  0,1%                 0,01%
+
+ Rata-rata dan SD jumlah digit                                    9; 4,06            13,5; 4,97            18; 5,74
+
+ Chi-square per posisi (df)                                         9                    9                    9
+
+ Chi-square pasangan digit berdekatan (df)                          99                  99                   99
+
+ Banyak undian 50% pengulangan pertama                              13                  38                   119
+            Tabel 11.1 — Perbandingan 2D/3D/4D (baris 'seluruh digit sama' sudah dikoreksi dari Edisi 1.0).
+
+                                                                                k
+Peluang semua digit berbeda berasal dari (10×9×…×(10−k+1))/10 . Peluang seluruh digit sama
+adalah 10/10k. Contoh untuk 4D: sepuluh string 0000, 1111, …, 9999 dari 10.000 string berarti
+10/10.000 = 0,1%. (Edisi 1.0 menuliskan pertanyaan ini dengan tanda tanya dan tabel yang tidak
+konsisten; kini keduanya sejalan.)
+
+
+11.2 Studi kasus A: audit 500 undian 4D
+Situasi. Seorang analis menerima berkas berisi 500 hasil 4D dan diminta menjawab: 'apakah data
+ini menyimpang dari undian adil?'. Inilah alur kerjanya, dengan dataset sintetis dari Bab 6.
+
+1. Definisikan aturan dan ruang sampel. 4D, digit boleh berulang, urutan penting; N =
+   10.000. Model nol: digit seragam, independen antar posisi dan antar undian.
+2. Periksa kualitas data. Panjang string, karakter bukan digit, duplikasi draw_id, tanggal hilang,
+   nol awal terhapus, perubahan aturan. Hasil: 500 baris valid, panjang 4 semua.
+3. Tetapkan rencana uji sebelum melihat hasil. Sepuluh uji: 4 posisi + gabungan, jenis pola,
+   banyak digit ganjil, jumlah digit, independensi lag-1, runs test. Koreksi: BH dengan q = 5%.
+4. Lihat data (deskriptif). Gambar 11.1: frekuensi tiap digit per posisi, dengan pita ±1,96 SD.
+
+
+
+
+                                                     Halaman 39
+ANALISIS MATEMATIS HASIL UNDIAN NUMERIK | EDISI 2.0 · 2026                                  Bukan panduan taruhan
+
+
+
+
+ Gambar 11.1 — Frekuensi digit per posisi pada 500 undian sintetis. 0 dari 40 batang berada di luar pita ±1,96 SD;
+                                    pada data adil diharapkan sekitar 2 (5%).
+
+5. Jalankan uji dan terapkan koreksi. Hasil lengkap ada pada Tabel 6.8: p mentah terkecil =
+   0,054 (jumlah digit); setelah BH, semua p terkoreksi ≥ 0,53.
+6. Hitung ukuran efek dan ketidakpastian. Digit 6 (terbanyak): 11,0% dengan Wilson 95% =
+   9,70%–12,45%. Ini mencakup 10%.
+7. Hitung daya. Dengan n = 500, daya mendeteksi satu digit dengan peluang 0,13 pada satu
+   posisi hanya 28,1%; untuk 0,12 hanya 13,6%. Maka kesimpulannya bukan 'undian pasti adil',
+   melainkan 'tidak ada bukti penyimpangan, dan data ini hanya mampu mendeteksi
+   penyimpangan besar'.
+8. Laporkan. Semua 10 uji, p mentah dan p terkoreksi, ukuran sampel, asumsi, dan keterbatasan
+   (Lampiran E).
+
+  Bunyi kesimpulan yang benar
+  'Pada 500 undian, tidak ditemukan bukti penyimpangan dari model seragam-independen (10 uji,
+  semua p terkoreksi BH ≥ 0,53). Dengan ukuran sampel ini, penyimpangan yang lebih kecil dari
+  ±30% pada satu digit tidak dapat dikesampingkan.' Kata-kata ini jujur: tidak mengklaim terlalu
+  sedikit dan tidak terlalu banyak.
+
+
+
+11.3 Studi kasus B: 'angka ini sudah 500 undian tidak keluar'
+Klaim: 'Angka 2D tertentu sudah 500 undian tidak muncul, jadi peluang munculnya sekarang jauh
+lebih besar.' Analisis: (1) peluang satu angka absen 500 undian berturut-turut adalah 0,99500 =
+0,657% (kecil, tetapi itu peluang sebelum menunggu); (2) peluang ia muncul pada undian
+berikutnya, diberikan sejarah itu, adalah tetap 1% (Persamaan 2.4); (3) ada 100 angka, sehingga
+jumlah angka yang diharapkan absen ≥ 500 undian pada sembarang saat adalah 100 × 0,657% =
+0,66, dan peluang setidaknya satu angka demikian (dengan pendekatan independen) ≈ 48,3%. Jadi
+menemukan 'angka yang sangat lama tidak keluar' adalah hal biasa; kesimpulan: klaim tidak
+didukung secara matematis.
+
+
+11.4 Studi kasus C: 'model kami akurat 73%'
+Gunakan daftar empat sumber ilusi di Bab 10.4 sebagai pemeriksaan. Pertanyaan pertama yang
+harus diajukan: akurat atas apa? (target), dari berapa percobaan? (n), dibanding apa?
+(baseline), setelah berapa model dicoba? (pencarian), pada data kapan? (out-of-sample).
+Klaim yang tidak bisa menjawab kelimanya tidak dapat dievaluasi.
+
+
+
+
+                                                   Halaman 40
+ANALISIS MATEMATIS HASIL UNDIAN NUMERIK | EDISI 2.0 · 2026                       Bukan panduan taruhan
+
+
+
+
+11.5 Studi kasus D: ketika bias benar-benar ada
+Agar adil, perlu ditunjukkan bahwa audit dapat menemukan masalah bila masalah itu ada. Misalkan
+satu posisi pada sebuah mesin bias sehingga digit 7 keluar dengan peluang 0,13. Pada 1.000
+undian, uji chi-square mendeteksinya 55% dari waktu (teori 56%); pada 2.000 undian daya naik
+menjadi 90%, dan pada 3.000 menjadi 99%. Perhatikan pelajaran gandanya: cacat besar pada
+mesin pasti ketahuan dalam beberapa tahun; cacat kecil tidak, dan karena itu juga tidak bernilai
+praktis bagi pengguna data publik. Temuan semacam itu adalah tugas auditor dengan akses ke
+mesin dan prosedur, bukan sesuatu yang akan 'dimenangkan' dengan menebak angka.
+
+
+11.6 Latihan
+1. Berapa peluang hasil 3D terdiri dari digit 1, 2, 3 dalam urutan apa pun?
+2. Berapa peluang hasil 4D memuat digit 7 minimal sekali?
+3. Sebuah string 2D tidak muncul selama 300 undian. Berapa peluang ia muncul pada undian
+   ke-301?
+4. Berapa peluang tidak ada pengulangan hasil dalam 50 undian 3D?
+5. Dari 250 undian 4D (1.000 digit), frekuensi digit 0–9 berturut-turut: 92, 107, 98, 110, 95, 101,
+   89, 113, 104, 91. Hitung χ², df, dan simpulkan pada α = 5%.
+6. Berapa peluang jumlah digit 4D ≥ 30? (gunakan Lampiran C)
+7. Peneliti menjalankan 20 uji independen dengan α = 5%. Berapa peluang minimal satu 'temuan'
+   palsu? Berapa ambang Bonferroni per uji?
+8. Sepuluh p-value terurut: 0,001; 0,008; 0,039; 0,041; 0,042; 0,060; 0,074; 0,205; 0,212; 0,216.
+   Berapa yang ditolak oleh Bonferroni dan oleh BH (q = 5%)?
+9. Uji chi-square pada 300 undian untuk satu posisi tidak signifikan. Berapa daya mendeteksi digit
+   dengan peluang 0,12? Apa kesimpulannya?
+10. Pembayaran hipotetis 3.000:1 pada 4D. Hitung nilai harapan per 1 stake dan margin
+   penyelenggara.
+11. Pada pembayaran 70:1, berapa peluang impas p*? Berapa kali baseline 1% itu?
+12. Dalam 100 undian 4D (400 digit), digit 3 muncul 62 kali. Berapa z-score dan p-value dua sisi?
+   Bagaimana kesimpulannya bila (a) digit 3 dipilih sebelum melihat data, (b) ia ditemukan setelah
+   memindai 100 jendela × 10 digit?
+
+Kunci jawaban
+1. 3! / 10³ = 6/1.000 = 0,6% (Tabel 3.2).
+2. 1 − 0,94 = 34,39%.
+3. Tetap 1%: undian independen; sifat tanpa-memori (Persamaan 2.4).
+4. Peluang ada pengulangan = 71,2% (Persamaan 2.6; Bab 2.7), jadi peluang tidak ada = 28,8%.
+5. χ² = Σ(O−100)²/100 = 630/100 = 6,30; df = 9; p = 0,710; nilai kritis 16,92. Tidak signifikan:
+   variasi wajar.
+6. Dari Lampiran C: jumlah 30 sampai 36 memiliki 210 string dari 10.000, jadi peluang ≈ 2,10%.
+7. 1 − 0,9520 = 64,2%; ambang Bonferroni 0,05/20 = 0,0025.
+8. Bonferroni (ambang 0,005): 1 (hanya p = 0,001). BH: ambang 0,005; 0,010; 0,015; … → p(2) =
+   0,008 ≤ 0,010 terpenuhi, p(3) = 0,039 > 0,015 → 2 ditolak.
+9. Daya ≈ 9,7%. Kesimpulan: ketidaksignifikanan pada 300 undian hampir tidak informatif untuk
+   bias sebesar itu (miss rate tinggi).
+10. EV = 0,0001×3.000 − 0,9999 = −0,6999; margin = 69,99% per stake.
+
+
+
+                                                 Halaman 41
+ANALISIS MATEMATIS HASIL UNDIAN NUMERIK | EDISI 2.0 · 2026                                  Bukan panduan taruhan
+
+
+
+11. p* = 1/71 = 1,408% = 1,41 × baseline.
+12. z = (62−40)/6 = 3,67; p dua sisi ≈ 0,00025. (a) Dipilih sebelumnya: sangat signifikan;
+     setelah Bonferroni ×10 → p = 0,0025, tetap signifikan; lanjutkan dengan memeriksa data dan
+     replikasi. (b) Setelah memindai 1.000 perbandingan: p terkoreksi = 0,25 → tidak signifikan.
+
+
+
+12. Kesalahan umum dan checklist
+audit
+
+12.1 Katalog kesalahan
+ #       Kesalahan                           Mengapa keliru                        Yang benar
+
+         Menganggap angka yang lama
+                                             Undian independen, tanpa-memori
+     1   tidak muncul lebih mungkin                                                Peluang tetap 10−k
+                                             (Pers. 2.4; Bab 4.4)
+         muncul
+
+         Menganggap angka yang sering                                              Uji frekuensi dengan
+                                             Hot-hand fallacy; frekuensi lalu
+     2   muncul akan terus sering                                                  chi-square, jangan
+                                             tidak memengaruhi undian baru
+         muncul                                                                    mengekstrapolasi
+
+         Memakai rata-rata digit mentah      Digit adalah label; encoding          Pakai frekuensi kategori /
+     3
+         seolah besaran kontinu              menentukan hasil                      indikator kejadian
+
+         Menghapus nol di depan (0407 →      Mengubah ruang sampel dan
+     4                                                                             Simpan sebagai teks
+         407)                                mengacaukan analisis posisi
+
+         Menggabungkan hasil dari
+                                             Model nol berbeda; distribusi belum   Validasi kesetaraan
+     5   mekanisme atau pasaran
+                                             tentu sama                            mekanisme dan aturan
+         berbeda
+
+         Menguji banyak pola, hanya          Pengujian berganda tersembunyi;       Laporkan semua uji; koreksi
+     6
+         melaporkan yang berhasil            FWER → 1 (Tabel 6.7)                  Bonferroni/Holm/BH
+
+         Menggunakan data masa depan         Kebocoran; menggelembungkan
+     7                                                                             Walk-forward; cap waktu fitur
+         dalam fitur training                akurasi
+
+         Mengklaim prediksi akurat tanpa     Akurasi dalam sampel hanya
+     8                                                                             Bab 10 seluruhnya
+         baseline, test set, dan replikasi   ukuran kecocokan
+
+         Menganggap lolos tes keacakan
+                                             Uji hanya mendeteksi                  Audit mekanisme + uji
+     9   = bukti mutlak keacakan atau
+                                             penyimpangan tertentu                 statistik (Bab 7)
+         keamanan
+
+         Menafsirkan p-value sebagai                                               Laporkan p, ukuran efek, dan
+  10                                         Definisi p-value (Bab 6.1)
+         peluang H0 benar                                                          CI
+
+         Menyimpulkan 'tidak ada bias'       Daya uji rendah pada sampel kecil     Laporkan efek minimum
+  11
+         dari hasil tidak signifikan         (Bab 6.6)                             terdeteksi
+
+         Memilih batas kategori/jendela      Derajat kebebasan peneliti →          Tetapkan sebelumnya;
+  12
+         setelah melihat data                p-hacking                             pra-registrasi
+
+         Memilih digit 'terpanas' lalu
+                                             Statistik maksimum selalu besar       Uji omnibus atau koreksi
+  13     mengujinya seolah dipilih
+                                             (Tabel 4.1)                           untuk 10 pilihan
+         sebelumnya
+
+         Memercayai backtest satu
+                                             Overfitting; pemilihan 'model         Uji pada periode setelah
+  14     rangkaian aturan yang disetel
+                                             terbaik dari 100' (Bab 10.4)          penyetelan
+         pada riwayat
+
+         Menganggap strategi taruhan
+                                             Nilai harapan tidak berubah; hanya    Hitung EV dan risiko
+  15     (gandakan, bertahap) mengubah
+                                             bentuk distribusi (Bab 10.6)          kebangkrutan
+         nilai harapan
+
+
+
+
+                                                    Halaman 42
+ANALISIS MATEMATIS HASIL UNDIAN NUMERIK | EDISI 2.0 · 2026                                   Bukan panduan taruhan
+
+
+
+
+ #       Kesalahan                           Mengapa keliru                          Yang benar
+
+                                             Tebakan meleset satu digit sama
+         Menerjemahkan 'hampir                                                       Tiap string hanya benar atau
+  16                                         jauhnya secara probabilistik dengan
+         menang' menjadi 'sudah dekat'                                               salah
+                                             meleset semua
+
+         Percaya pada kesaksian                                                      Tanyakan: berapa orang
+  17                                         Bias selamat (survivorship)
+         pemenang tanpa denominator                                                  mencoba?
+
+         Memakai korelasi Pearson pada                                               Informasi bersama /
+  18                                         Korelasi semu akibat encoding
+         digit nominal                                                               chi-square independensi
+                                   Tabel 12.1 — Kesalahan umum dan koreksinya.
+
+
+
+12.2 Checklist sebelum mempercayai klaim
+ Tahap             Pertanyaan                                                                         Ya / Tidak
+
+ Definisi          Apakah aturan dan ruang sampel dijelaskan?                                              ☐
+
+                   Apakah sumber data dapat diverifikasi dan lengkap (tanpa celah atau
+ Data                                                                                                      ☐
+                   duplikasi)?
+
+ Data              Apakah nol di depan dipertahankan dan versi aturan dicatat?                             ☐
+
+ Rancangan         Apakah hipotesis ditetapkan sebelum pengujian?                                          ☐
+
+ Rancangan         Apakah hasil dibandingkan dengan model nol yang sesuai mekanisme?                       ☐
+
+ Inferensi         Apakah pengujian berganda dikendalikan?                                                 ☐
+
+ Inferensi         Apakah daya uji / efek minimum terdeteksi dilaporkan?                                   ☐
+
+ Prediksi          Apakah pengujian out-of-sample (walk-forward) dilakukan dengan baseline?                ☐
+
+ Replikasi         Apakah hasil direplikasi pada periode atau sumber lain?                                 ☐
+
+                   Apakah klaim menghindari jaminan kemenangan dan menyertakan nilai
+ Klaim                                                                                                     ☐
+                   harapan?
+                                Tabel 12.2 — Checklist ringkas (Edisi 1.0, diperluas).
+
+
+
+12.3 Tanda bahaya pada materi pemasaran 'prediksi'
+• Menjanjikan 'akurasi' tanpa menyebut target, denominator, atau baseline.
+• Hanya memajang kemenangan; tidak ada catatan seluruh prediksi dengan cap waktu.
+• Mengklaim 'rumus rahasia' yang tidak dapat diuji pihak ketiga.
+• Menggunakan tekanan waktu atau biaya berlangganan untuk 'angka jitu'.
+• Menolak memberi prediksi sebelum undian yang dapat diverifikasi.
+• Menjelaskan kegagalan dengan alasan yang tidak dapat difalsifikasi ('angkanya belum
+     waktunya').
+
+
+
+
+                                                     Halaman 43
+ANALISIS MATEMATIS HASIL UNDIAN NUMERIK | EDISI 2.0 · 2026                       Bukan panduan taruhan
+
+
+
+
+13. Perjudian bertanggung jawab
+Seluruh buku ini mengarah ke satu kesimpulan matematis: pada undian yang adil, tidak ada
+metode memilih angka yang memperbaiki peluang. Bab ini menjelaskan mengapa pemahaman itu
+penting bagi kesejahteraan orang, bukan hanya bagi statistik.
+
+
+13.1 Matematika yang perlu diingat
+• Nilai harapan negatif. Jika pembayaran lebih kecil dari odds adil, setiap taruhan secara
+   rata-rata merugi (Tabel 10.2). Makin sering bermain, makin dekat hasil rata-rata ke rugi itu.
+• Variansi tinggi menyesatkan. Menang sesekali (bahkan besar) tetap konsisten dengan rugi
+   jangka panjang (Gambar 10.2).
+• Tidak ada 'sistem' yang mengubah nilai harapan. Martingale, wheeling, dan tabel 'indeks'
+   hanya mengubah bentuk distribusi (Bab 3.10, 10.6).
+• Kerugian masa lalu bersifat tetap (sunk). 'Kejar balik modal' tidak memiliki dasar
+   probabilistik; peluang undian berikutnya tidak berubah karena Anda sudah rugi.
+
+
+13.2 Bias kognitif yang memperkuat perilaku berjudi
+• Gambler's fallacy dan hot hand (Bab 4.6): keyakinan bahwa riwayat mengubah peluang.
+• Ilusi kendali: memilih sendiri angka atau memakai 'metode' membuat orang merasa
+   memengaruhi hasil.
+• Near miss: meleset satu digit terasa 'hampir', mendorong untuk terus mencoba.
+• Bias ketersediaan: kisah pemenang lebih mudah diingat daripada ribuan yang kalah.
+• Chasing losses: bertaruh lebih besar demi memulihkan kerugian, yang justru mempercepat
+   kerugian.
+
+
+13.3 Tanda-tanda perjudian menjadi masalah
+Manual diagnostik DSM-5 (American Psychiatric Association 2013) menggambarkan gangguan
+perjudian dengan sembilan ciri. Berikut ringkasannya; penilaian diagnostik hanya boleh dilakukan
+oleh tenaga profesional:
+
+1. Perlu bertaruh dengan jumlah yang makin besar untuk mendapat kegembiraan yang sama.
+2. Gelisah atau mudah marah ketika mencoba mengurangi atau berhenti.
+3. Berulang kali gagal mengendalikan, mengurangi, atau berhenti.
+4. Sering memikirkan perjudian (mengenang pengalaman, merencanakan, mencari uang untuk
+   berjudi).
+5. Berjudi ketika sedang tertekan atau sedih.
+6. Setelah rugi, kembali lagi untuk mengejar kerugian.
+7. Berbohong untuk menyembunyikan seberapa jauh keterlibatan berjudi.
+8. Membahayakan atau kehilangan hubungan, pekerjaan, atau kesempatan pendidikan karena
+   berjudi.
+9. Mengandalkan orang lain untuk menyediakan uang guna mengatasi keadaan keuangan akibat
+   berjudi.
+Memenuhi beberapa dari ciri tersebut dalam setahun terakhir adalah alasan yang cukup untuk
+berbicara dengan tenaga profesional. Ini bukan soal kurang cerdas atau kurang berhati-hati:
+mekanisme penghargaan yang tak menentu (menang sesekali) memang dirancang secara
+
+
+
+                                                 Halaman 44
+ANALISIS MATEMATIS HASIL UNDIAN NUMERIK | EDISI 2.0 · 2026                      Bukan panduan taruhan
+
+
+
+psikologis sangat sulit dilepaskan, dan banyak orang cerdas terjebak.
+
+
+13.4 Langkah praktis bila Anda atau orang dekat terdampak
+• Ceritakan kepada satu orang tepercaya (keluarga, sahabat, tokoh yang dipercaya).
+   Menyimpan sendiri memperburuk rasa terisolasi.
+• Batasi akses: hapus aplikasi dan akun, minta bantuan memblokir situs, serahkan pengelolaan
+   rekening atau kartu kepada orang yang Anda percaya selama masa pemulihan.
+• Jangan meminjam atau menjual aset untuk berjudi atau menutup rugi judi. Bila sudah
+   berutang, bicarakan dengan keluarga dan cari konseling keuangan sebelum utang membesar.
+• Cari bantuan profesional: psikolog atau psikiater, poli jiwa di puskesmas atau rumah sakit,
+   atau layanan konseling kesehatan jiwa. Di Indonesia, Kementerian Kesehatan menyediakan
+   layanan konseling kesehatan jiwa melalui 119 ekstensi 8 (periksa kembali nomor dan jam
+   layanan terbaru).
+• Bila ada pikiran menyakiti diri atau merasa tak sanggup melanjutkan, hubungi layanan
+   darurat setempat atau segera datangi orang terdekat atau fasilitas kesehatan.
+
+
+13.5 Catatan hukum
+Perjudian pada umumnya dilarang di Indonesia, termasuk perjudian daring, dan keterlibatan dapat
+menimbulkan konsekuensi pidana dan sanksi lain. Pembaca bertanggung jawab memeriksa
+peraturan yang berlaku. Buku ini bersifat edukatif tentang matematika dan statistik; ia tidak
+menilai, mengiklankan, atau mengarahkan pembaca ke penyelenggara tertentu.
+
+  Pesan penutup bab
+  Jika setelah membaca buku ini satu hal yang Anda bawa: angka yang 'lama tidak keluar' tidak
+  berutang apa pun kepada Anda. Yang bisa Anda kendalikan adalah berhenti, bukan memilih
+  angka.
+
+
+
+
+                                                 Halaman 45
+ANALISIS MATEMATIS HASIL UNDIAN NUMERIK | EDISI 2.0 · 2026                                 Bukan panduan taruhan
+
+
+
+
+14. Glosarium
+ Istilah                    Definisi ringkas
+
+                            Taraf signifikansi: peluang galat tipe I yang ditetapkan sebelum pengujian
+ Alpha (α)
+                            (umumnya 0,05).
+
+ Autokorelasi               Korelasi suatu deret dengan nilai masa lalunya.
+
+                            Model pembanding sederhana yang harus dikalahkan model kompleks (mis.
+ Baseline
+                            tebakan seragam).
+
+ Benjamini–Hochberg
+                            Prosedur pengendali false discovery rate pada pengujian berganda.
+ (BH)
+
+ Bonferroni                 Koreksi pengujian berganda: tolak bila p ≤ α/m. Mengendalikan FWER.
+
+                            Rata-rata kuadrat selisih antara peluang prediksi dan hasil (0/1); ukuran proper
+ Brier score
+                            untuk prediksi probabilistik.
+
+ Chi-square                 Statistik untuk membandingkan frekuensi observasi dan harapan.
+
+ Cohen's w                  Ukuran efek untuk uji chi-square; akar dari Σ(p₁−p₀)²/p₀.
+
+                            PRNG yang aman secara kriptografis; dirancang agar keluarannya tidak dapat
+ CSPRNG
+                            diprediksi dari keluaran sebelumnya.
+
+ Daya uji (power)           Peluang menolak H₀ ketika H₀ memang salah; 1 − β.
+
+ Derajat bebas (df)         Parameter distribusi chi-square; untuk r kategori, df = r − 1 pada uji kecocokan.
+
+ Entropy                    Ukuran ketidakpastian suatu distribusi; H = −Σ p log₂ p.
+
+ FWER                       Family-wise error rate: peluang minimal satu positif palsu di antara m uji.
+
+                            Keyakinan keliru bahwa hasil acak independen harus segera mengoreksi hasil
+ Gambler's fallacy
+                            masa lalu.
+
+                            Banyak undian sejak kemunculan terakhir sebuah hasil. Tidak memengaruhi
+ Gap / overdue
+                            peluang berikutnya.
+
+ Geometrik (distribusi)     Distribusi banyak percobaan hingga sukses pertama; tanpa-memori.
+
+ Hot-hand fallacy           Kecenderungan menganggap hasil yang baru sering muncul akan terus berlanjut.
+
+ Independensi               Kejadian A tidak mengubah probabilitas kejadian B.
+
+                            Interval Bayesian yang memuat parameter dengan peluang tertentu menurut
+ Interval kredibel
+                            posterior.
+
+ Kebocoran data
+                            Penggunaan informasi setelah waktu prediksi pada fitur atau pelatihan.
+ (leakage)
+
+                            −rata-rata log peluang yang diberikan model pada hasil sebenarnya; dasar
+ Log loss
+                            seragam: log N.
+
+                            Bias akibat pemetaan bilangan acak ke digit dengan sisa pembagian ketika
+ Modulo bias
+                            rentangnya tidak habis dibagi 10.
+
+ Monte Carlo                Simulasi berulang berdasarkan model probabilitas.
+
+ Multiple testing           Menjalankan banyak uji sehingga peluang temuan palsu meningkat.
+
+                            Model yang menyatakan tidak ada penyimpangan; di sini: seragam dan
+ Model nol (H₀)
+                            independen.
+
+ Overfitting                Model terlalu cocok dengan derau data latih sehingga gagal pada data baru.
+
+                            Mengubah analisis (jendela, kategori, uji) sampai muncul p kecil, lalu melaporkan
+ P-hacking
+                            hanya itu.
+
+                            Probabilitas memperoleh statistik setidaknya se-ekstrem observasi jika hipotesis
+ P-value
+                            nol dan asumsi benar.
+
+
+
+
+                                                  Halaman 46
+ANALISIS MATEMATIS HASIL UNDIAN NUMERIK | EDISI 2.0 · 2026                                       Bukan panduan taruhan
+
+
+
+
+ Istilah                     Definisi ringkas
+
+ Permutation test            Uji yang memperoleh distribusi nol dengan mengacak label atau urutan data.
+
+ PRNG                        Generator pseudorandom yang menghasilkan urutan deterministik dari state/seed.
+
+ Seed                        Nilai awal PRNG; menentukan seluruh urutan keluaran.
+
+ Top-k hit rate              Proporsi kejadian di mana hasil berada dalam k tebakan; baseline k/N.
+
+ TRNG                        Generator yang memanfaatkan sumber entropi fisik.
+
+ Walk-forward
+                             Evaluasi berurutan: latih pada masa lalu, uji pada periode berikutnya.
+ validation
+
+ Wheeling / reduced          Penataan subset kombinasi untuk mencapai cakupan tertentu; tidak mengubah
+ system                      peluang undian.
+
+ Wilson (interval)           Interval kepercayaan proporsi yang lebih andal daripada Wald untuk sampel kecil.
+
+                             Tipe I: menolak H₀ yang benar (positif palsu). Tipe II: gagal menolak H₀ yang salah
+ Galat tipe I / II
+                             (negatif palsu).
+
+ Ukuran efek                 Besarnya penyimpangan yang sebenarnya, terlepas dari ukuran sampel.
+
+ Nilai harapan (EV)          Rata-rata hasil bila taruhan diulang tak terhingga kali: p·b − (1−p).
+                      Tabel 14.1 — Glosarium (Edisi 1.0 diperluas dari 12 menjadi 39 istilah).
+
+
+
+
+                                                    Halaman 47
+ANALISIS MATEMATIS HASIL UNDIAN NUMERIK | EDISI 2.0 · 2026                                     Bukan panduan taruhan
+
+
+
+
+15. Referensi ilmiah dan sumber utama
+Rujukan [1]–[12] berasal dari Edisi 1.0. Rujukan [13]–[45] ditambahkan pada Edisi 2.0. Tanda (†)
+berarti detail bibliografi belum lengkap atau perlu diperiksa pada sumber aslinya. Seperti pada
+Edisi 1.0: referensi dan status publikasi sebaiknya diperiksa terhadap versi terbaru dokumen
+standar dan metadata jurnal sebelum dikutip dalam karya akademik. Teks buku memakai gaya
+penulis–tahun; nomor di bawah dipakai untuk pencarian.
+
+A. Dokumen pada Edisi 1.0 (dipertahankan)
+[1] Haigh, J. (1997). “The Statistics of the National Lottery.” Journal of the Royal Statistical Society: Series A,
+   160(2), 187–206. DOI: 10.1111/1467-985X.00056.
+[2] Coronel-Brizio, H. F., Hernández-Montoya, A. R., Rapallo, F., & Scalas, E. (2008). “Statistical auditing and
+   randomness test of lotto k/N-type games.” Physica A, 387(25), 6385–6390. DOI:
+   10.1016/j.physa.2008.07.017.
+[3] Bassham, L. et al. (2010). “A Statistical Test Suite for Random and Pseudorandom Number Generators for
+   Cryptographic Applications.” NIST SP 800-22 Rev. 1a. DOI: 10.6028/NIST.SP.800-22r1a.
+[4] NIST (2022). “Decision to Revise NIST SP 800-22 Rev. 1a.” Pengumuman NIST. (†)
+[5] Suetens, S., Galbo-Jørgensen, C. B., & Tyran, J.-R. (2016). “Predicting Lotto Numbers: A Natural Experiment
+   on the Gambler’s Fallacy and the Hot-Hand Fallacy.” Journal of the European Economic Association, 14(3),
+   584–607. DOI: 10.1111/jeea.12147.
+[6] Kong, Q., Granic, G. D., Lambert, N. S., & Teo, C. P. (2020). “Judgment Error in Lottery Play: When the Hot
+   Hand Meets the Gambler’s Fallacy.” Management Science, 66(2), 844–862. DOI: 10.1287/mnsc.2018.3233.
+[7] Wang, T. V., Potter van Loon, R. J. D., van den Assem, M. J., & van Dolder, D. (2023). “Number Preferences in
+   Lotteries.” Judgment and Decision Making. (†: volume dan halaman perlu dilengkapi)
+[8] Polin, B. A., & Benisaac, E. (2023). “A Longitudinal Analysis of the Hot Hand and Gambler’s Fallacy Biases.”
+   Judgment and Decision Making, 18:e23. DOI: 10.1017/jdm.2023.23.
+[9] Dillon, B., & Lybbert, T. J. (2024). “The Gambler’s Fallacy Prevails in Lottery Play.” Journal of Risk and
+   Uncertainty, 69, 33–56. DOI: 10.1007/s11166-024-09434-6.
+[10] Stern, H. S., & Cover, T. M. (1989). “Maximum Entropy and the Lottery.” Journal of the American Statistical
+   Association, 84(408). (†: halaman perlu dilengkapi)
+[11] Boland, P. J., & Pawitan, Y. (1999). “Trying to Be Random in Selecting Numbers for Lotto.” Journal of
+   Statistics Education, 7(3). (†)
+[12] NIST. “A Statistical Test Suite for Random and Pseudorandom Number Generators for Cryptographic
+   Applications.” Halaman publikasi dan status, NIST CSRC. (†)
+
+B. Probabilitas dan statistik dasar
+[13] Feller, W. (1968). An Introduction to Probability Theory and Its Applications, Vol. 1 (3rd ed.). Wiley.
+[14] Ross, S. M. (2019). A First Course in Probability (10th ed.). Pearson.
+[15] Casella, G., & Berger, R. L. (2002). Statistical Inference (2nd ed.). Duxbury.
+[16] Pearson, K. (1900). “On the criterion that a given system of deviations from the probable in the case of a
+   correlated system of variables is such that it can be reasonably supposed to have arisen from random
+   sampling.” Philosophical Magazine, Series 5, 50(302), 157–175.
+[17] Cohen, J. (1988). Statistical Power Analysis for the Behavioral Sciences (2nd ed.). Lawrence Erlbaum.
+[18] Wilson, E. B. (1927). “Probable inference, the law of succession, and statistical inference.” JASA, 22(158),
+   209–212.
+[19] Brown, L. D., Cai, T. T., & DasGupta, A. (2001). “Interval estimation for a binomial proportion.” Statistical
+   Science, 16(2), 101–133.
+[20] Wald, A., & Wolfowitz, J. (1940). “On a test whether two samples are from the same population.” Annals of
+   Mathematical Statistics, 11(2), 147–162.
+[21] Ljung, G. M., & Box, G. E. P. (1978). “On a measure of lack of fit in time series models.” Biometrika, 65(2),
+   297–303.
+[22] Efron, B., & Tibshirani, R. J. (1993). An Introduction to the Bootstrap. Chapman & Hall.
+[23] Diaconis, P., & Mosteller, F. (1989). “Methods for studying coincidences.” JASA, 84(408), 853–861.
+
+
+
+                                                     Halaman 48
+ANALISIS MATEMATIS HASIL UNDIAN NUMERIK | EDISI 2.0 · 2026                                   Bukan panduan taruhan
+
+
+
+
+C. Pengujian berganda dan replikasi
+[24] Benjamini, Y., & Hochberg, Y. (1995). “Controlling the false discovery rate.” Journal of the Royal Statistical
+   Society: Series B, 57(1), 289–300.
+[25] Holm, S. (1979). “A simple sequentially rejective multiple test procedure.” Scandinavian Journal of
+   Statistics, 6(2), 65–70.
+[26] Ioannidis, J. P. A. (2005). “Why most published research findings are false.” PLoS Medicine, 2(8), e124.
+
+D. Bias perilaku dan psikologi
+[27] Tversky, A., & Kahneman, D. (1971). “Belief in the law of small numbers.” Psychological Bulletin, 76(2),
+   105–110.
+[28] Gilovich, T., Vallone, R., & Tversky, A. (1985). “The hot hand in basketball: On the misperception of
+   random sequences.” Cognitive Psychology, 17(3), 295–314.
+[29] Miller, J. B., & Sanjurjo, A. (2018). “Surprised by the hot hand fallacy? A truth in the law of small numbers.”
+   Econometrica, 86(6), 2019–2047.
+[30] Clotfelter, C. T., & Cook, P. J. (1993). “The ‘gambler’s fallacy’ in lottery play.” Management Science,
+   39(12), 1521–1525.
+[31] American Psychiatric Association (2013). Diagnostic and Statistical Manual of Mental Disorders (5th ed.).
+   APA Publishing.
+
+E. RNG, keacakan, dan keamanan
+[32] Knuth, D. E. (1997). The Art of Computer Programming, Vol. 2: Seminumerical Algorithms (3rd ed.).
+   Addison-Wesley.
+[33] Matsumoto, M., & Nishimura, T. (1998). “Mersenne Twister: a 623-dimensionally equidistributed uniform
+   pseudo-random number generator.” ACM Transactions on Modeling and Computer Simulation, 8(1), 3–30.
+[34] L’Ecuyer, P., & Simard, R. (2007). “TestU01: A C library for empirical testing of random number
+   generators.” ACM Transactions on Mathematical Software, 33(4), Article 22.
+[35] Barker, E., & Kelsey, J. (2015). “Recommendation for Random Number Generation Using Deterministic
+   Random Bit Generators.” NIST SP 800-90A Rev. 1.
+[36] Turan, M. S., Barker, E., Kelsey, J., McKay, K., Baish, M., & Boyle, M. (2018). “Recommendation for the
+   Entropy Sources Used for Random Bit Generation.” NIST SP 800-90B.
+[37] Diaconis, P., Holmes, S., & Montgomery, R. (2007). “Dynamical bias in the coin toss.” SIAM Review, 49(2),
+   211–235.
+
+F. Deret waktu, informasi, Bayesian, dan prediksi
+[38] Slutsky, E. (1937). “The summation of random causes as the source of cyclic processes.” Econometrica,
+   5(2), 105–146.
+[39] Shannon, C. E. (1948). “A mathematical theory of communication.” Bell System Technical Journal, 27(3),
+   379–423.
+[40] Cover, T. M., & Thomas, J. A. (2006). Elements of Information Theory (2nd ed.). Wiley.
+[41] Gelman, A., Carlin, J. B., Stern, H. S., Dunson, D. B., Vehtari, A., & Rubin, D. B. (2013). Bayesian Data
+   Analysis (3rd ed.). CRC Press.
+[42] Hastie, T., Tibshirani, R., & Friedman, J. (2009). The Elements of Statistical Learning (2nd ed.). Springer.
+[43] Gneiting, T., & Raftery, A. E. (2007). “Strictly proper scoring rules, prediction, and estimation.” JASA,
+   102(477), 359–378.
+[44] Brier, G. W. (1950). “Verification of forecasts expressed in terms of probability.” Monthly Weather Review,
+   78(1), 1–3.
+[45] Bergmeir, C., & Benítez, J. M. (2012). “On the use of cross-validation for time series predictor evaluation.”
+   Information Sciences, 191, 192–213.
+
+
+
+
+                                                    Halaman 49
+ANALISIS MATEMATIS HASIL UNDIAN NUMERIK | EDISI 2.0 · 2026                                   Bukan panduan taruhan
+
+
+
+
+Lampiran A. Rumus ringkas
+ Tujuan                                              Rumus                                              Bab
+
+ Jumlah string berurutan, digit boleh berulang       10k                                                  1, 3
+                                                       −k
+ Satu string tepat, peluang seragam                  10                                                     2
+
+ Peluang minimal satu sukses dalam n
+                                                     1 − (1 − p)n                                          2.2
+ percobaan
+
+ Waktu tunggu geometrik (tanpa-memori)               P(T > g) = (1−p)g; E[T] = 1/p                         2.3
+
+ Permutasi tanpa pengembalian                        P(n,k) = n!/(n−k)!                                     3
+
+ Kombinasi tanpa urutan                              C(n,k) = n!/[k!(n−k)!]                                 3
+
+ Multiset (dengan pengembalian, tanpa
+                                                     C(n+k−1, k)                                           3.4
+ urutan)
+
+ Permutasi berbeda dari multiset                     k!/(m1! m2! …)                                        3.4
+
+ Nilai harapan & variansi satu digit                 E = 4,5; Var = 8,25                                   2.4
+
+ Jumlah digit                                        E[S] = 4,5k; Var(S) = 8,25k                           3.7
+
+ Frekuensi digit d                                   F(d) = Σt Σj I(Xt,j = d)                              4.1
+
+ Chi-square                                          χ² = Σ (Oi − Ei)² / Ei; df = r − 1                    6.2
+
+ z-score hitungan binomial                           z = (O − Mp)/√(Mp(1−p))                               6.3
+
+ Runs test                                           μR = 2n1n0/n + 1                                      6.4
+
+ Ljung–Box                                           Q = n(n+2) Σ rh²/(n−h) ~ χ²H                          6.4
+
+ Ukuran efek & daya                                  w = √Σ(p1−p0)²/p0; λ = n w²                           6.6
+
+ Peluang positif palsu bila m uji                    FWER = 1 − (1 − α)m                                   6.8
+
+ Bonferroni; BH                                      p ≤ α/m; p(i) ≤ iq/m                                  6.8
+                                                                                −n(n−1)/2N
+ Peluang pengulangan (ulang tahun)                   1 − ∏(1 − i/N) ≈ 1 − e                                2.7
+
+ Pengumpul kupon                                     E[T] = N · HN                                         2.7
+
+ Entropy                                             H(X) = −Σ pi log2 pi                                  8.2
+
+ Bayes                                               P(H|D) = P(D|H) P(H) / P(D)                           8.4
+
+ Prediksi Dirichlet–Multinomial                      (αd + nd)/(Σα + n)                                    8.4
+
+ Log loss                                            −(1/n) Σ log q(xt); baseline log N                   8, 10
+
+ Nilai harapan taruhan                               EV = p b − (1−p); p* = 1/(1+b)                       10.5
+
+ Replikasi Monte Carlo untuk ketelitian ε            M ≥ p(1−p)(1,96/ε)²                                   9.1
+
+ p-value Monte Carlo                                 (1 + #{T* ≥ Tobs}) / (M + 1)                          6.5
+                                    Tabel A.1 — Ringkasan rumus (Edisi 1.0 diperluas).
+
+
+
+
+                                                       Halaman 50
+ANALISIS MATEMATIS HASIL UNDIAN NUMERIK | EDISI 2.0 · 2026                                Bukan panduan taruhan
+
+
+
+
+Lampiran B. Templat struktur dataset
+Simpan data dengan satu baris per undian. Kolom minimum yang disarankan:
+
+ Kolom                   Contoh                                 Keterangan
+
+ draw_id                 D0001                                  ID unik
+
+ draw_datetime           2026-01-01T20:00:00+07:00              Waktu dan zona waktu
+
+ source                  Sumber resmi/terverifikasi             Asal data (URL atau dokumen)
+
+ format                  4D                                     2D, 3D, atau 4D
+
+                                                                Simpan sebagai teks agar nol awal tidak
+ result_string           0407
+                                                                hilang
+
+ rules_version           v1                                     Versi aturan/metode undian
+
+                         mesin / rng_perangkat_lunak /
+ mechanism                                                      Jenis mekanisme (Bab 7.1)
+                         turunan
+
+ collected_at            2026-12-20T09:00:00+07:00              Kapan baris diambil (jejak audit)
+
+ notes                   —                                      Koreksi, gangguan, atau catatan audit
+           Tabel B.1 — Struktur dataset. Kolom mechanism dan collected_at ditambahkan pada Edisi 2.0.
+
+Jangan mencampur dataset dari pasaran berbeda kecuali mekanisme, aturan, dan proses
+pengumpulan datanya terbukti sebanding. Simpan salinan data mentah, catat sumber,
+dokumentasikan setiap pembersihan, dan simpan hash berkas (mis. SHA-256) agar dapat
+membuktikan bahwa data tidak berubah antara analisis eksplorasi dan konfirmasi.
+
+
+Pemeriksaan kualitas yang dianjurkan sebelum analisis
+• Panjang string = k untuk semua baris; hanya karakter 0–9.
+• Tidak ada draw_id duplikat; tanggal berurutan tanpa celah yang tak dijelaskan.
+• Tidak ada baris dengan nol awal yang hilang (periksa bila panjang kolom bervariasi).
+• Perubahan aturan tercatat pada rules_version; analisis dilakukan per versi.
+• Sumber setiap baris dapat ditelusuri; sampel acak baris diverifikasi ulang ke sumber asli.
+
+
+
+
+                                                  Halaman 51
+ANALISIS MATEMATIS HASIL UNDIAN NUMERIK | EDISI 2.0 · 2026                                  Bukan panduan taruhan
+
+
+
+
+Lampiran C. Tabel eksak dan nilai
+acuan
+
+C.1 Distribusi jumlah digit (enumerasi seluruh string)
+Tabel berikut adalah jumlah string (dari 10k) yang memiliki jumlah digit tertentu. Distribusi
+simetris: banyak string dengan jumlah S sama dengan jumlah dengan 9k − S.
+
+ Jumlah S              Banyak string                     Peluang                      Jumlah 9k−S
+
+          0                           1                            1,00%                          18
+
+          1                           2                            2,00%                          17
+
+          2                           3                            3,00%                          16
+
+          3                           4                            4,00%                          15
+
+          4                           5                            5,00%                          14
+
+          5                           6                            6,00%                          13
+
+          6                           7                            7,00%                          12
+
+          7                           8                            8,00%                          11
+
+          8                           9                            9,00%                          10
+
+          9                          10                            10,00%                          9
+          Tabel C.1 — Distribusi jumlah digit 2D (separuh pertama; separuh kedua simetris). Total = 100.
+
+ Jumlah S              Banyak string                     Peluang                      Jumlah 9k−S
+
+          0                           1                            0,10%                          27
+
+          1                           3                            0,30%                          26
+
+          2                           6                            0,60%                          25
+
+          3                          10                            1,00%                          24
+
+          4                          15                            1,50%                          23
+
+          5                          21                            2,10%                          22
+
+          6                          28                            2,80%                          21
+
+          7                          36                            3,60%                          20
+
+          8                          45                            4,50%                          19
+
+          9                          55                            5,50%                          18
+
+         10                          63                            6,30%                          17
+
+         11                          69                            6,90%                          16
+
+         12                          73                            7,30%                          15
+
+         13                          75                            7,50%                          14
+         Tabel C.2 — Distribusi jumlah digit 3D (separuh pertama; separuh kedua simetris). Total = 1.000.
+
+ Jumlah S              Banyak string                     Peluang                      Jumlah 9k−S
+
+          0                           1                            0,010%                         36
+
+          1                           4                            0,040%                         35
+
+          2                          10                            0,100%                         34
+
+
+
+
+                                                   Halaman 52
+ANALISIS MATEMATIS HASIL UNDIAN NUMERIK | EDISI 2.0 · 2026                                   Bukan panduan taruhan
+
+
+
+
+ Jumlah S              Banyak string                      Peluang                       Jumlah 9k−S
+
+          3                           20                            0,200%                          33
+
+          4                           35                            0,350%                          32
+
+          5                           56                            0,560%                          31
+
+          6                           84                            0,840%                          30
+
+          7                          120                            1,200%                          29
+
+          8                          165                            1,650%                          28
+
+          9                          220                            2,200%                          27
+
+          10                         282                            2,820%                          26
+
+          11                         348                            3,480%                          25
+
+          12                         415                            4,150%                          24
+
+          13                         480                            4,800%                          23
+
+          14                         540                            5,400%                          22
+
+          15                         592                            5,920%                          21
+
+          16                         633                            6,330%                          20
+
+          17                         660                            6,600%                          19
+
+          18                         670                            6,700%                          18
+         Tabel C.3 — Distribusi jumlah digit 4D (separuh pertama; separuh kedua simetris). Total = 10.000.
+
+
+
+C.2 Nilai kuantil normal baku yang sering dipakai
+ Tingkat kepercayaan (dua sisi)                            α                            z kritis
+
+ 90%                                                                  0,10                         1,645
+
+ 95%                                                                  0,05                         1,960
+
+ 99%                                                                  0,01                         2,576
+
+ 99,9%                                                               0,001                         3,291
+
+ Daya 80% (zβ)                                                      β = 0,20                       0,842
+                    Tabel C.4 — Kuantil normal baku. Nilai kritis chi-square ada pada Tabel 6.3.
+
+
+
+
+                                                    Halaman 53
+ANALISIS MATEMATIS HASIL UNDIAN NUMERIK | EDISI 2.0 · 2026                                Bukan panduan taruhan
+
+
+
+
+Lampiran D. Kode Python teruji
+(audit_toolkit.py)
+Kode berikut disertakan sebagai berkas terpisah audit_toolkit.py dan telah dijalankan pada
+penyusunan buku ini (NumPy, SciPy). Ia memuat: pembacaan data sebagai teks dengan validasi, uji
+chi-square per posisi, distribusi eksak jumlah digit, runs test, Ljung–Box, interval Wilson, koreksi
+Bonferroni/Holm/BH, p-value Monte Carlo, dan evaluasi walk-forward dengan baseline.
+Menjalankannya tanpa argumen menampilkan tiga demo: data acak murni (tidak ada yang lolos
+koreksi), data dengan satu posisi bias (terdeteksi), dan 'strategi overdue' pada data acak (setara
+baseline).
+#!/usr/bin/env python3
+"""audit_toolkit.py -- alat audit statistik untuk undian numerik 2D/3D/4D (edukasi).
+
+Model nol: setiap digit seragam 0-9, independen antar posisi dan antar undian.
+Hasil SELALU dibaca sebagai teks agar nol di depan tidak hilang.
+Jalankan tanpa argumen untuk demo pada data sintetis: python3 audit_toolkit.py
+"""
+import csv, math, itertools
+import numpy as np
+from scipy import stats
+
+
+# ------------------------------------------------------------------ data
+def load_draws(path, k, col="result_string", id_col="draw_id"):
+    """Baca CSV (UTF-8) sebagai teks; validasi panjang k, karakter digit, dan duplikasi id."""
+    with open(path, newline="", encoding="utf-8") as f:
+        rows = list(csv.DictReader(f))
+    out, seen, problems = [], set(), []
+    for i, r in enumerate(rows, start=2):
+        s = (r.get(col) or "").strip()
+        if len(s) != k or not s.isdigit():
+            problems.append((i, f"format tidak valid: {s!r}")); continue
+        if id_col in r and r[id_col] in seen:
+            problems.append((i, f"draw_id duplikat: {r[id_col]}")); continue
+        if id_col in r: seen.add(r[id_col])
+        out.append(s)
+    return out, problems
+
+
+def to_digits(strings):
+    return np.array([[int(c) for c in s] for s in strings], dtype=int)
+
+
+# ------------------------------------------------------------------ uji dasar
+def chi2_gof(obs, probs):
+    obs, probs = np.asarray(obs, float), np.asarray(probs, float)
+    exp = obs.sum() * probs
+    stat = float(((obs - exp) ** 2 / exp).sum()); df = len(obs) - 1
+    return stat, df, float(stats.chi2.sf(stat, df)), exp
+
+
+def digit_tests(D):
+    """Chi-square keseragaman digit per posisi dan gabungan."""
+    n, k = D.shape; res = []
+    for j in range(k):
+        stat, df, p, _ = chi2_gof(np.bincount(D[:, j], minlength=10), [0.1] * 10)
+        res.append((f"posisi {j + 1}", stat, df, p))
+    stat, df, p, _ = chi2_gof(np.bincount(D.ravel(), minlength=10), [0.1] * 10)
+    res.append(("gabungan", stat, df, p))
+    return res
+
+
+def sum_probs(k):
+    """Distribusi eksak jumlah digit (enumerasi seluruh string)."""
+    c = np.zeros(9 * k + 1)
+    for t in itertools.product(range(10), repeat=k): c[sum(t)] += 1
+    return c / 10 ** k
+
+
+def runs_test(b):
+    """Wald-Wolfowitz untuk deret biner; kembalikan (z, p dua sisi)."""
+    b = np.asarray(b, int); n1, n0 = int(b.sum()), int((1 - b).sum()); n = n1 + n0
+
+
+
+
+                                                  Halaman 54
+ANALISIS MATEMATIS HASIL UNDIAN NUMERIK | EDISI 2.0 · 2026                                  Bukan panduan taruhan
+
+
+
+    r = 1 + int((b[1:] != b[:-1]).sum())
+    mu = 2 * n1 * n0 / n + 1
+    var = 2 * n1 * n0 * (2 * n1 * n0 - n) / (n ** 2 * (n - 1))
+    z = (r - mu) / math.sqrt(var)
+    return z, float(2 * stats.norm.sf(abs(z)))
+
+
+def ljung_box(x, H=20):
+    x = np.asarray(x, float) - np.mean(x); n = len(x)
+    r = [float((x[:-h] * x[h:]).sum() / (x * x).sum()) for h in range(1, H + 1)]
+    q = n * (n + 2) * sum(rh ** 2 / (n - h) for h, rh in enumerate(r, start=1))
+    return float(q), H, float(stats.chi2.sf(q, H))
+
+
+def wilson(k, n, z=1.959964):
+    p = k / n; c = (p + z * z / (2 * n)) / (1 + z * z / n)
+    h = z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / (1 + z * z / n)
+    return c - h, c + h
+
+
+# ------------------------------------------------------------------ pengujian berganda
+def bonferroni(p):
+    m = len(p); return [min(1.0, x * m) for x in p]
+
+
+def holm(p):
+    m = len(p); order = np.argsort(p); adj = np.empty(m); run = 0.0
+    for rank, idx in enumerate(order):
+        run = max(run, min(1.0, (m - rank) * p[idx])); adj[idx] = run
+    return adj.tolist()
+
+
+def bh(p):
+    p = np.asarray(p, float); m = len(p); order = np.argsort(p)
+    adj = np.empty(m); prev = 1.0
+    for rank in range(m, 0, -1):
+        idx = order[rank - 1]; prev = min(prev, p[idx] * m / rank); adj[idx] = prev
+    return adj.tolist()
+
+
+# ------------------------------------------------------------------ Monte Carlo & walk-forward
+def mc_pvalue(stat_obs, simulate_stat, M=10000, seed=1):
+    """p = (1 + #{T* >= T_obs}) / (M + 1); simulate_stat(rng) -> satu statistik."""
+    rng = np.random.default_rng(seed)
+    ge = sum(simulate_stat(rng) >= stat_obs for _ in range(M))
+    return (1 + ge) / (M + 1)
+
+
+def walk_forward_topk(draws, predictor, k_top, start, N):
+    """draws: list int (0..N-1). predictor(history) -> k_top tebakan. Hanya memakai masa lalu."""
+    hits = trials = 0
+    for t in range(start, len(draws)):
+        guess = set(predictor(draws[:t])[:k_top])   # tidak boleh melihat draws[t]
+        hits += draws[t] in guess; trials += 1
+    base = k_top / N; z = (hits - trials * base) / math.sqrt(trials * base * (1 - base))
+    return {"hits": hits, "trials": trials, "rate": hits / trials, "baseline": base, "z": z,
+            "p": float(2 * stats.norm.sf(abs(z)))}
+
+
+def make_synthetic(n, k, seed=1, bias_digit=None, bias_p=0.1, pos=-1):
+    """Data uji. Opsional: satu posisi bias (bias_digit muncul dengan peluang bias_p)."""
+    rng = np.random.default_rng(seed); D = rng.integers(0, 10, size=(n, k))
+
+    if bias_digit is not None:
+        q = (1 - bias_p) / 9; pr = np.full(10, q); pr[bias_digit] = bias_p
+        D[:, pos] = rng.choice(10, size=n, p=pr)
+    return ["".join(map(str, r)) for r in D]
+
+
+# ------------------------------------------------------------------ laporan
+def report(strings, k, alpha=0.05):
+    D = to_digits(strings); n = len(D); names, pv = [], []
+    for name, stat, df, p in digit_tests(D):
+        names.append(f"Digit {name} (chi2={stat:.2f}, df={df})"); pv.append(p)
+    z, p = runs_test(D[:, -1] >= 5)
+    names.append(f"Runs besar/kecil digit terakhir (z={z:.2f})"); pv.append(p)
+    q, H, p = ljung_box((D[:, -1] % 2).astype(float))
+    names.append(f"Ljung-Box ganjil/genap terakhir (Q={q:.1f}, H={H})"); pv.append(p)
+    sp = sum_probs(k); S = D.sum(axis=1)
+    cuts = np.quantile(np.arange(9 * k + 1), [0, .15, .35, .65, .85, 1]).astype(int)
+    bins = [(cuts[i] if i == 0 else cuts[i] + 1, cuts[i + 1]) for i in range(len(cuts) - 1)]
+    obs = np.array([((S >= a) & (S <= b)).sum() for a, b in bins])
+
+
+
+
+                                                  Halaman 55
+ANALISIS MATEMATIS HASIL UNDIAN NUMERIK | EDISI 2.0 · 2026                       Bukan panduan taruhan
+
+
+
+    pr = np.array([sp[a:b + 1].sum() for a, b in bins])
+    stat, df, p, _ = chi2_gof(obs, pr)
+    names.append(f"Jumlah digit (chi2={stat:.2f}, df={df})"); pv.append(p)
+    pb, ph, pbh = bonferroni(pv), holm(pv), bh(pv)
+    print(f"Audit {n} undian {k}D | alpha={alpha} | m={len(pv)} uji")
+    print(f"{'Uji':58s} {'p':>7s} {'Bonf':>7s} {'Holm':>7s} {'BH':>7s}")
+    for nm, a, b, c, d in zip(names, pv, pb, ph, pbh):
+        print(f"{nm:58s} {a:7.3f} {b:7.3f} {c:7.3f} {d:7.3f}")
+    kept = [nm for nm, x in zip(names, pbh) if x < alpha]
+    print("Ditolak setelah koreksi BH:", kept or "tidak ada")
+
+
+def overdue_top10(history, N=1000):
+    """Contoh 'strategi': 10 string yang paling lama tidak muncul."""
+    last = np.full(N, -1); last[np.array(history)] = np.arange(len(history))
+    return np.argsort(last, kind="stable")[:10].tolist()
+
+
+if __name__ == "__main__":
+    print("== Data acak murni (H0 benar) ==")
+    report(make_synthetic(500, 4, seed=20261220), 4)
+    print("\n== Posisi terakhir bias: digit 7 dengan peluang 0,13, n=5000 ==")
+    report(make_synthetic(5000, 4, seed=7, bias_digit=7, bias_p=0.13), 4)
+    print("\n== Walk-forward: strategi 'overdue top-10' pada 3D acak ==")
+    X = np.random.default_rng(3).integers(0, 1000, size=20000).tolist()
+    print(walk_forward_topk(X, overdue_top10, 10, 1000, 1000))
+
+
+
+
+                                                  Halaman 56
+ANALISIS MATEMATIS HASIL UNDIAN NUMERIK | EDISI 2.0 · 2026                                 Bukan panduan taruhan
+
+
+
+
+Lampiran E. Templat laporan audit dan
+pra-registrasi
+Isi bagian 1–6 sebelum melihat data konfirmasi. Bagian 7–9 diisi sesudahnya.
+
+ #     Bagian                       Isi yang diminta
+
+  1    Tujuan dan pertanyaan        Apa yang diuji? (mis. 'apakah digit posisi 4 pada format 4D seragam?')
+
+  2    Aturan dan ruang sampel      Format, urutan penting/tidak, pengembalian, N, mekanisme, rules_version
+
+                                    Sumber, periode, jumlah baris, hash berkas, pembagian
+  3    Data
+                                    eksplorasi/konfirmasi
+
+  4    Hipotesis                    H0 dan H1 tiap uji; arah (satu/dua sisi)
+
+  5    Statistik uji dan α          Daftar uji, statistik, α, koreksi pengujian berganda (m dan metode)
+
+  6    Analisis daya                Efek minimum yang ingin dideteksi, n yang dibutuhkan, n tersedia
+
+                                    Seluruh uji (termasuk yang tidak signifikan): statistik, p mentah, p
+  7    Hasil
+                                    terkoreksi, ukuran efek, CI
+
+  8    Interpretasi                 Apa yang dapat dan tidak dapat disimpulkan; efek minimum terdeteksi
+
+                                    Kualitas data, perubahan aturan, asumsi yang dilanggar; rencana replikasi
+  9    Keterbatasan dan replikasi
+                                    pada periode/sumber lain
+
+                                    Versi pustaka, seed, lokasi kode; semua pengujian yang dijalankan
+ 10    Kode dan reproduksi
+                                    (termasuk dibuang)
+                                      Tabel E.1 — Templat laporan audit.
+
+
+  Kalimat penutup laporan yang dianjurkan
+  'Hasil ini menggambarkan data yang diuji pada model nol yang disebutkan. Ia tidak merupakan
+  prediksi hasil undian berikutnya dan tidak memberikan dasar untuk bertaruh.'
+
+
+
+
+                                                 Halaman 57
+ANALISIS MATEMATIS HASIL UNDIAN NUMERIK | EDISI 2.0 · 2026                                  Bukan panduan taruhan
+
+
+
+
+Lampiran F. Perubahan dari Edisi 1.0
+ Bagian                    Edisi 1.0                             Edisi 2.0
+
+ Tabel peluang 'seluruh    1%, 0,1%, 0,01% (salah; ini
+                                                                 10%, 1%, 0,1% (dikoreksi), serta penjelasan
+ digit sama' (Bab 11)      peluang satu string)
+
+                                                                 Aksioma, tanpa-memori, nilai harapan, hukum
+ Bab 2                     Peluang dasar singkat
+                                                                 bilangan besar, ulang tahun, pengumpul kupon
+
+                                                                 Tabel kelompok tak berurutan, pola digit eksak,
+ Bab 3                     Rumus dasar                           kejadian turunan, distribusi jumlah digit,
+                                                                 pemetaan, wheeling
+
+                                                                 Tiga eksperimen simulasi, absen panjang,
+ Bab 4                     Definisi hot/cold/overdue
+                                                                 gambler's fallacy, ukuran jendela
+
+                                                                 15 baris, mengapa terasa berhasil, tujuh
+ Bab 5                     11 baris metode
+                                                                 pertanyaan uji klaim
+
+                                                                 Contoh hitung lengkap, Wilson, daya uji,
+ Bab 6                     Rumus tanpa contoh                    multiple testing dengan BH, p-value di bawah
+                                                                 H0
+
+                                                                 LCG mini, modulo bias, bias mekanis, kriteria
+ Bab 7                     Ringkas
+                                                                 dua tingkat NIST, checklist audit
+
+                                                                 Slutsky–Yule, Markov, Bayesian (faktor Bayes),
+ Bab 8                     Daftar model
+                                                                 batas log loss, walk-forward 5 strategi
+
+                                                                 Ringkasan simulasi, kebutuhan sampel, akurasi
+ Bab 9–10                  Daftar eksperimen & audit
+                                                                 73%, nilai harapan, martingale
+
+                                                                 Studi kasus A–D, 12 latihan + kunci, 18
+ Bab 11–13                 Contoh singkat; kesalahan; —
+                                                                 kesalahan, bab perjudian bertanggung jawab
+
+                                                                 A diperluas, B diperluas, C (tabel eksak), D
+ Lampiran                  A (rumus), B (dataset)
+                                                                 (kode teruji), E (templat), F (perubahan)
+
+ Referensi                 12 entri                              45 entri; entri yang belum lengkap ditandai (†)
+                                       Tabel F.1 — Ringkasan perubahan.
+
+Penutup. Matematika dapat menghitung peluang dan statistik dapat menguji apakah data
+menyimpang dari model tertentu. Namun, pola historis yang menarik tidak otomatis menjadi sinyal
+prediktif. Untuk undian yang adil, seragam, dan independen, setiap string 2D, 3D, atau 4D tetap
+memiliki peluang sesuai ruang sampelnya. Nilai ilmiah terbesar dari analisis ini adalah kemampuan
+membedakan variasi acak, bias data, bias mekanisme, dan klaim prediksi yang tidak teruji.
+
+Edisi 2.0 — disusun 20 Desember 2026. Perhitungan dan simulasi dijalankan pada tanggal
+penyusunan (NumPy PCG64, seed 20261220). Referensi dan status publikasi diperiksa berdasarkan
+pengetahuan penyusun; pembaca sebaiknya memeriksa versi terbaru dokumen standar dan
+metadata jurnal sebelum mengutipnya dalam karya akademik.
+
+
+
+
+                                                    Halaman 58
+
